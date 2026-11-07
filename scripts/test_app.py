@@ -11,7 +11,6 @@ sys.path.insert(0, BASE_DIR)
 
 from app.main import app
 from app.ml_service import ml_service
-from app.pdf_generator import generate_surat_aktif_kuliah
 from app.surat_service import (
     format_tanggal_indonesia, generate_custom_pdf, render_placeholder,
 )
@@ -25,26 +24,21 @@ def run_tests():
     res2 = ml_service.prediksi_validasi_data("iya data saya sudah benar min")
     print(f"Model 2 Input: 'iya data saya sudah benar min' -> Predicted Intent: '{res2}'")
     assert res2 in ["konfirmasi", "koreksi_data"], f"Unexpected intent Model 2: {res2}"
+    print("\n=== 2. VERIFYING TEMPLATE-BASED PDF (nomor otomatis) ===")
+    assert format_tanggal_indonesia(date(2026, 9, 30)) == "30 September 2026"
 
-    print("\n=== 2. VERIFYING PDF GENERATION ===")
-    sample_mahasiswa = {
-        "nim": "210101001",
-        "nama": "Muh. Rezky Syaputra",
-        "prodi": "Teknik Informatika",
-        "fakultas": "Fakultas Teknik",
-        "semester": "6",
-        "tempat_lahir": "Makassar",
-        "tanggal_lahir": "15 Mei 2002",
-        "alamat": "Jl. Perintis Kemerdekaan KM 10, Makassar"
-    }
-    url_path, filename = generate_surat_aktif_kuliah(sample_mahasiswa)
-    print(f"Generated PDF URL: {url_path}")
-    print(f"Generated PDF Filename: {filename}")
-    expected_file = os.path.join(BASE_DIR, "app", "static", "surat", filename)
-    assert os.path.exists(expected_file), f"PDF file not created at {expected_file}"
-    print(f"PDF Verified! Size: {os.path.getsize(expected_file)} bytes.")
 
     print("\n=== 2B. VERIFYING CUSTOM SURAT (TEMPLATE + PLACEHOLDER) ===")
+    sample_mahasiswa = {
+        "nim": "F1A122025",
+        "nama": "Rizky Andryani",
+        "prodi": "Matematika",
+        "fakultas": "Fakultas Matematika dan Ilmu Pengetahuan Alam",
+        "semester": "7",
+        "tempat_lahir": "Kendari",
+        "tanggal_lahir": "27 November 2003",
+        "alamat": "Jl. H.E.A Mokodompit No. 12, Kendari",
+    }
     assert format_tanggal_indonesia("2026-09-30") == "30 September 2026"
     hasil_escape = render_placeholder("Nama: {{nama}}", {"nama": "<script>alert(1)</script>"})
     assert "<script>" not in hasil_escape and "&lt;script&gt;" in hasil_escape, hasil_escape

@@ -219,48 +219,53 @@ def nomor_surat_otomatis(db, template) -> str:
 # ---------- Builder PDF ----------
 
 def _gaya_dokumen():
+    """Gaya surat resmi: seluruh teks memakai keluarga Times (serif), hitam,
+    dengan kop rapat mengikuti contoh surat UHO FMIPA."""
     dasar = getSampleStyleSheet()
     return {
         "kop_sub": ParagraphStyle(
-            "KopSub", parent=dasar["Normal"], fontName="Helvetica",
-            fontSize=9.5, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=13,
+            "KopSub", parent=dasar["Normal"], fontName="Times-Roman",
+            fontSize=11.5, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=14,
         ),
         "kop_univ": ParagraphStyle(
-            "KopUniv", parent=dasar["Normal"], fontName="Helvetica-Bold",
-            fontSize=14, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=18,
+            "KopUniv", parent=dasar["Normal"], fontName="Times-Bold",
+            fontSize=15, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=17,
         ),
         "kop_fakultas": ParagraphStyle(
-            "KopFakultas", parent=dasar["Normal"], fontName="Helvetica-Bold",
-            fontSize=10, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=14,
+            "KopFakultas", parent=dasar["Normal"], fontName="Times-Bold",
+            fontSize=12.5, alignment=TA_CENTER, textColor=WARNA_HITAM, leading=15,
         ),
         "judul": ParagraphStyle(
-            "Judul", parent=dasar["Normal"], fontName="Helvetica-Bold",
-            fontSize=13, alignment=TA_CENTER, textColor=WARNA_HITAM,
+            "Judul", parent=dasar["Normal"], fontName="Times-Bold",
+            fontSize=13.5, alignment=TA_CENTER, textColor=WARNA_HITAM,
             spaceAfter=2, leading=16,
         ),
         "nomor": ParagraphStyle(
-            "Nomor", parent=dasar["Normal"], fontName="Helvetica",
-            fontSize=10, alignment=TA_CENTER, textColor=WARNA_HITAM,
-            spaceAfter=15, leading=14,
+            "Nomor", parent=dasar["Normal"], fontName="Times-Roman",
+            fontSize=11.5, alignment=TA_CENTER, textColor=WARNA_HITAM,
+            spaceAfter=14, leading=14,
         ),
         "isi": ParagraphStyle(
-            "Isi", parent=dasar["Normal"], fontName="Helvetica",
-            fontSize=10, alignment=TA_JUSTIFY, textColor=WARNA_HITAM,
-            leading=15, spaceAfter=10,
+            "Isi", parent=dasar["Normal"], fontName="Times-Roman",
+            fontSize=11.5, alignment=TA_JUSTIFY, textColor=WARNA_HITAM,
+            leading=16, spaceAfter=10,
         ),
         "label": ParagraphStyle(
-            "LabelTbl", parent=dasar["Normal"], fontName="Helvetica-Bold",
-            fontSize=10, textColor=WARNA_HITAM, leading=14,
+            "LabelTbl", parent=dasar["Normal"], fontName="Times-Bold",
+            fontSize=11.5, textColor=WARNA_HITAM, leading=15,
         ),
         "nilai": ParagraphStyle(
-            "NilaiTbl", parent=dasar["Normal"], fontName="Helvetica",
-            fontSize=10, textColor=WARNA_HITAM, leading=14,
+            "NilaiTbl", parent=dasar["Normal"], fontName="Times-Roman",
+            fontSize=11.5, textColor=WARNA_HITAM, leading=15,
         ),
         "ttd": ParagraphStyle(
-            "TTD", parent=dasar["Normal"], fontName="Helvetica",
-            fontSize=10, alignment=TA_LEFT, textColor=WARNA_HITAM, leading=14,
+            "TTD", parent=dasar["Normal"], fontName="Times-Roman",
+            fontSize=11.5, alignment=TA_LEFT, textColor=WARNA_HITAM, leading=15,
         ),
-        "stempel": ParagraphStyle("Stempel", parent=dasar["Normal"], fontSize=8, textColor=WARNA_HITAM),
+        "stempel": ParagraphStyle(
+            "Stempel", parent=dasar["Normal"], fontName="Times-Italic",
+            fontSize=8.5, textColor=WARNA_HITAM,
+        ),
     }
 
 
@@ -279,10 +284,10 @@ def _gambar_dengan_lebar(path: str, lebar: float = 64, tinggi_maks: float = 64):
 
 def _kop_dengan_logo(path_logo: str, paragraf_kop: list) -> Table:
     """Kop surat dengan logo kampus di kiri dan baris kop di tengah kolom teks."""
-    logo = _gambar_dengan_lebar(path_logo, lebar=62, tinggi_maks=62)
+    logo = _gambar_dengan_lebar(path_logo, lebar=74, tinggi_maks=74)
     tabel = Table(
         [[logo if logo else "", paragraf_kop]],
-        colWidths=[80, 415],
+        colWidths=[95, 400],
     )
     tabel.setStyle(TableStyle([
         ("VALIGN", (0, 0), (0, 0), "MIDDLE"),
@@ -345,10 +350,10 @@ def generate_custom_pdf(
     else:
         cerita.extend(paragraf_kop)
     if kop_baris:
-        cerita.append(Spacer(1, 8))
-        cerita.append(HRFlowable(
-            width="100%", thickness=2, color=WARNA_HITAM, spaceAfter=15,
-        ))
+        cerita.append(Spacer(1, 6))
+        cerita.append(HRFlowable(width="100%", thickness=2.4, color=WARNA_HITAM, spaceAfter=0))
+        cerita.append(Spacer(1, 1.5))
+        cerita.append(HRFlowable(width="100%", thickness=0.7, color=WARNA_HITAM, spaceAfter=14))
 
     # 2. JUDUL & NOMOR
     judul = escape_teks(_ambil(template, "judul", "") or "")

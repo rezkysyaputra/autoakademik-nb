@@ -28,7 +28,6 @@ from app.models import (
 )
 from app.auth import require_admin, hash_password
 from app.routers.api import format_jid
-from app.pdf_generator import generate_surat_pdf
 from app.surat_catalog import JENIS_SURAT
 from app.surat_history import terbitkan_surat_bawaan
 from app import branding
@@ -930,9 +929,15 @@ def generate_surat_admin(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    surat = terbitkan_surat_bawaan(
-        db, mahasiswa, jenis_surat, issued_by=admin.id, kanal="Web",
-    )
+    try:
+        surat = terbitkan_surat_bawaan(
+            db, mahasiswa, jenis_surat, issued_by=admin.id, kanal="Web",
+        )
+    except ValueError as e:
+        return RedirectResponse(
+            url=f"/admin/surat?error={quote_plus(str(e))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
     return RedirectResponse(
         url=(
             f"/admin/surat?success=Dokumen+Surat+NIM+{mahasiswa.nim}"

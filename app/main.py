@@ -40,7 +40,7 @@ app.add_middleware(
 # Static files (PDF surat, css, js)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-for sub in ("surat", "css", "js"):
+for sub in ("css", "js"):
     os.makedirs(os.path.join(STATIC_DIR, sub), exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
