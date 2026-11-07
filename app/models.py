@@ -84,7 +84,7 @@ class SessionChat(Base):
 
     wa_id = Column(String(50), primary_key=True)  # PK = wa_id (lookup by JID)
     state = Column(String(50), default="Awal")    # Awal / Validasi Data Diri / Pilih Surat / Koreksi Data / Selesai
-    field_update = Column(String(100), nullable=True)  # kode jenis surat yang dipilih
+    field_update = Column(String(100), nullable=True)  # kode master template surat yang dipilih
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
 

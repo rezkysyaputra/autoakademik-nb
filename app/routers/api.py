@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app.ml_service import ml_service
 from app.surat_history import terbitkan_surat_bawaan
-from app.surat_catalog import JENIS_SURAT, deteksi_dari_teks, judul_dari_jenis
+from app.surat_catalog import JENIS_SURAT_MAP
 from app.models import Mahasiswa, SessionChat, PesanChat, PermintaanPerbaikan, PerbaikanStatus, SuratTerbit
 
 
@@ -80,12 +80,6 @@ def cari_mahasiswa(db: Session, nomor_wa: str):
     return db.query(Mahasiswa).filter(
         Mahasiswa.no_hp.contains(short) | Mahasiswa.no_hp.contains(digits)
     ).first()
-
-
-def deteksi_jenis_surat(teks: str) -> Optional[str]:
-    """Deteksi kode jenis surat dari teks pesan (delegasi ke katalog surat).
-    Return None kalau tidak ada kecocokan — jangan menebak default."""
-    return deteksi_dari_teks(teks)
 
 
 # ---------- Helper: Kirim ke WAHA ----------
@@ -148,42 +142,143 @@ def _kirim_file_wa(jid_tujuan: str, url_file: str, nama_file: str, caption: str,
         return 500
 
 
-# ---------- Helper: Menu surat & penerbitan bersama ----------
+# ---------- Helper: Menu surat DINAMIS dari Master Template ----------
 
-def _teks_menu_surat() -> str:
-    """Daftar jenis surat dari katalog, format menu untuk balasan WhatsApp."""
+def _daftar_template_bot(db: Session) -> list:
+    """Master template yang boleh diterbitkan bot (aktif + bisa_via_bot).
+    Urutan ini juga menentukan penomoran menu WhatsApp."""
+    from app.models import SuratTemplate
+
+    return (
+        db.query(SuratTemplate)
+        .filter(SuratTemplate.aktif.is_(True), SuratTemplate.bisa_via_bot.is_(True))
+        .order_by(SuratTemplate.id.asc())
+        .all()
+    )
+
+
+def _teks_menu_surat(db: Session) -> str:
+    """Menu layanan surat bot — dibangun dinamis dari master template."""
+    daftar = _daftar_template_bot(db)
+    if not daftar:
+        return "Belum ada layanan surat yang tersedia. Silakan hubungi Admin Akademik."
     baris = "\n".join(
-        f"{item['kode']}. {item['judul']}" for item in JENIS_SURAT
+        f"{i}. {t.nama} ({t.kode})" for i, t in enumerate(daftar, 1)
     )
     return (
         "Layanan Surat tersedia:\n"
         f"{baris}\n\n"
-        "Balas dengan kode (1-4) atau ketik nama suratnya untuk memilih."
+        "Balas dengan nomor pilihan atau ketik nama suratnya untuk memilih."
     )
 
 
 def _kirim_menu_pilihan(jid_tujuan: str, pesan_pembuka: str, db: Optional[Session] = None) -> int:
-    """Kirim pesan berisi menu pilihan jenis surat."""
-    return _kirim_teks_wa(jid_tujuan, f"{pesan_pembuka}\n\n{_teks_menu_surat()}", db=db)
+    """Kirim pesan berisi menu pilihan layanan surat."""
+    menu = _teks_menu_surat(db) if db is not None else ""
+    return _kirim_teks_wa(jid_tujuan, f"{pesan_pembuka}\n\n{menu}", db=db)
+
+
+KATA_PENGISI = {
+    "surat", "minta", "mau", "min", "halo", "hai", "tolong", "dong", "kak",
+    "buat", "bisa", "mohon", "yang", "untuk", "dengan", "saya", "aku", "nih",
+    "ya", "pilih", "kode", "nomor", "no",
+}
+
+
+def _pilih_template_dari_teks(db: Session, teks: str):
+    """Cocokkan pesan WhatsApp dengan satu master template bot.
+
+    Urutan: nomor posisi menu ("2" → entri ke-2 daftar) → skoring kata
+    bermakna ("surat aktif kuliah" vs "Surat Keterangan Aktif Kuliah" =
+    2 kata sama). Return None kalau tidak ada yang cocok."""
+    import re
+
+    daftar = _daftar_template_bot(db)
+    if not daftar:
+        return None
+    t = (teks or "").lower().strip()
+    if not t:
+        return None
+
+    # 1) Pilihan eksplisit lewat nomor urut menu
+    cocok_angka = re.search(r"\b(\d{1,2})\b", t)
+    if cocok_angka:
+        posisi = int(cocok_angka.group(1))
+        if 1 <= posisi <= len(daftar):
+            return daftar[posisi - 1]
+        return None
+
+    # 2) Kode template ditulis langsung
+    for template in daftar:
+        if template.kode and template.kode.lower() in t:
+            return template
+
+    # 3) Skoring kemiripan kata bermakna (abaikan kata pengisi)
+    kata_teks = set(re.findall(r"[a-z]+", t)) - KATA_PENGISI
+    terbaik, skor_terbaik = None, 0
+    for template in daftar:
+        kata_nama = set(re.findall(r"[a-z]+", f"{template.nama} {template.judul}".lower()))
+        skor = len(kata_teks & kata_nama)
+        if skor > skor_terbaik:
+            terbaik, skor_terbaik = template, skor
+    return terbaik if skor_terbaik >= 2 else None
+
+
+def _template_dari_referensi(db: Session, referensi: str):
+    """Resolve referensi template dari state sesi / parameter API.
+    Mendukung kode template (SKAK) dan jenis bawaan lama ("1"-"4")."""
+    if not referensi:
+        return None
+    r = str(referensi).strip()
+    from app.models import SuratTemplate
+
+    dasar = db.query(SuratTemplate).filter(
+        SuratTemplate.aktif.is_(True), SuratTemplate.bisa_via_bot.is_(True),
+    )
+    template = dasar.filter(SuratTemplate.kode == r.upper()).first()
+    if template is None and r in JENIS_SURAT_MAP:
+        template = dasar.filter(
+            SuratTemplate.kode == JENIS_SURAT_MAP[r]["singkat"]
+        ).first()
+    return template
 
 
 def _terbitkan_dan_kirim(
     db: Session,
     request: Request,
     mahasiswa: Mahasiswa,
-    jenis_surat: str,
+    template,
     jid_tujuan: str,
     sesi: Optional[SessionChat],
 ) -> dict:
-    """Terbitkan surat bawaan via master template (helper terpadu), kirim file
-    ke pemohon, lalu set state sesi menjadi 'Selesai'.
+    """Terbitkan PDF dari master template terpilih, kirim ke pemohon via WAHA,
+    lalu set state sesi menjadi 'Selesai'.
     Dipakai oleh /surat/generate-pdf dan cabang 'Pilih Surat' di /send-reply."""
-    judul = judul_dari_jenis(jenis_surat)
+    from app.surat_service import generate_custom_pdf, nomor_surat_otomatis
+    from app.surat_history import catat_surat_template
 
-    surat = terbitkan_surat_bawaan(
-        db, mahasiswa, str(jenis_surat),
+    data_mahasiswa = {
+        "nim": mahasiswa.nim,
+        "nama": mahasiswa.nama,
+        "prodi": mahasiswa.program_studi.nama_prodi if mahasiswa.program_studi else "",
+        "fakultas": mahasiswa.program_studi.fakultas if mahasiswa.program_studi else "",
+        "semester": str(mahasiswa.semester or ""),
+        "tempat_lahir": mahasiswa.tempat_lahir or "",
+        "tanggal_lahir": mahasiswa.tanggal_lahir or "",
+        "alamat": mahasiswa.alamat or "",
+    }
+
+    nomor = nomor_surat_otomatis(db, template)
+    nama_file, path_file = generate_custom_pdf(
+        template, data_mahasiswa,
+        custom_fields={}, nomor_surat=nomor, tanggal_surat=None,
+    )
+    surat = catat_surat_template(
+        db, mahasiswa, template, nomor, nama_file, path_file,
         issued_by=None, kanal="WhatsApp",
     )
+    db.commit()
+    db.refresh(surat)
 
     # File PDF template bersifat privat (storage/) — WAHA mengunduh lewat
     # endpoint ber-token khusus bot (tanpa login web).
@@ -193,7 +288,7 @@ def _terbitkan_dan_kirim(
         jid_tujuan,
         url_lengkap,
         surat.file_name,
-        f"{judul} Anda telah diterbitkan secara otomatis oleh Sistem AutoAkademik-NB.",
+        f"{template.nama} Anda telah diterbitkan secara otomatis oleh Sistem AutoAkademik-NB.",
         db=db,
     )
 
@@ -206,7 +301,7 @@ def _terbitkan_dan_kirim(
         "status": "success",
         "url": url_lengkap,
         "filename": surat.file_name,
-        "message": f"Dokumen PDF {judul} berhasil diterbitkan secara otomatis.",
+        "message": f"Dokumen PDF {template.nama} berhasil diterbitkan secara otomatis.",
         "status_wa": status_kirim,
     }
 
@@ -337,14 +432,14 @@ def kirim_sapaan(
     """Endpoint sapaan + alur pengajuan surat.
 
     State machine sesuai UI admin:
-    - 'Pilih Surat'   → pesan masuk dianggap pilihan jenis surat; cocok →
+    - 'Pilih Surat'   → pesan masuk dianggap pilihan layanan; cocok →
       terbitkan PDF (state 'Selesai'), keyword koreksi → catat perbaikan,
       selain itu → kirim ulang menu.
     - 'Selesai'       → hanya balasan tanpa permintaan baru (makasih dsb.);
       pengajuan baru sudah di-reset get-state.
     - 'Koreksi Data'  → info sedang ditinjau admin; alur tidak direset.
-    - Selain itu      → alur baru: tampilkan data diri + menu surat, state
-      'Validasi Data Diri' dengan field_update = kode surat (boleh None).
+    - Selain itu      → alur baru: tampilkan data diri + menu surat dinamis,
+      state 'Validasi Data Diri' dengan field_update = kode template (boleh None).
     """
     raw_wa_id = wa_id or request.query_params.get("wa_id", "")
     raw_text = text or request.query_params.get("text", "")
@@ -354,12 +449,12 @@ def kirim_sapaan(
 
     # --- Cabang 1: menunggu pilihan jenis surat ---
     if sesi and sesi.state == "Pilih Surat":
-        jenis_pilihan = deteksi_jenis_surat(raw_text)
+        template_pilihan = _pilih_template_dari_teks(db, raw_text)
         mhs_pilih = cari_mahasiswa(db, jid)
 
-        if jenis_pilihan and mhs_pilih:
-            hasil = _terbitkan_dan_kirim(db, request, mhs_pilih, jenis_pilihan, jid, sesi)
-            return {"status": hasil["status"], "wa_id": jid, "state": "Selesai", "jenis_surat": jenis_pilihan}
+        if template_pilihan and mhs_pilih:
+            hasil = _terbitkan_dan_kirim(db, request, mhs_pilih, template_pilihan, jid, sesi)
+            return {"status": hasil["status"], "wa_id": jid, "state": "Selesai", "template": template_pilihan.kode}
 
         if any(k in raw_text.lower() for k in KOREKSI_KEYWORDS):
             db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=raw_text, status=PerbaikanStatus.pending))
@@ -373,12 +468,12 @@ def kirim_sapaan(
                 "akademik akan segera meninjaunya.", db=db)
             return {"status": 200, "wa_id": jid, "state": "Koreksi Data"}
 
-        _kirim_menu_pilihan(jid, "Maaf, pilihan belum dikenali. Silakan pilih jenis surat yang diinginkan:")
-        return {"status": 200, "wa_id": jid, "state": "Pilih Surat", "jenis_surat": None}
+        _kirim_menu_pilihan(jid, "Maaf, pilihan belum dikenali. Silakan pilih layanan surat yang diinginkan:")
+        return {"status": 200, "wa_id": jid, "state": "Pilih Surat", "template": None}
 
     # --- Cabang 2: sesi selesai, balasan basa-basi tanpa pengajuan baru ---
     sapaan_murni = any(k in raw_text.lower() for k in ["halo", "hallo", "selamat", "pagi", "siang", "sore", "malam", "assalam", "permisi"])
-    if sesi and sesi.state == "Selesai" and not deteksi_jenis_surat(raw_text) and not sapaan_murni:
+    if sesi and sesi.state == "Selesai" and not _pilih_template_dari_teks(db, raw_text) and not sapaan_murni:
         _kirim_teks_wa(
             jid,
             "Terima kasih telah menggunakan layanan AutoAkademik-NB. "
@@ -394,7 +489,7 @@ def kirim_sapaan(
         return {"status": 200, "wa_id": jid, "state": "Koreksi Data"}
 
     # --- Cabang 4: alur pengajuan baru ---
-    jenis_surat = deteksi_jenis_surat(raw_text)
+    template_terdeteksi = _pilih_template_dari_teks(db, raw_text)
     mhs = cari_mahasiswa(db, jid)
 
     if not mhs:
@@ -410,8 +505,8 @@ def kirim_sapaan(
         return {"status": status, "registered": False, "wa_id": jid}
 
     pilihan_surat = (
-        f"Layanan Surat yang Anda pilih:\n👉 {judul_dari_jenis(jenis_surat)}\n\n"
-        if jenis_surat
+        f"Layanan Surat yang Anda pilih:\n👉 {template_terdeteksi.nama} ({template_terdeteksi.kode})\n\n"
+        if template_terdeteksi
         else ""
     )
     sapaan = (
@@ -422,7 +517,7 @@ def kirim_sapaan(
         f"• Nama: {mhs.nama}\n"
         f"• Prodi: {mhs.program_studi.nama_prodi if mhs.program_studi else '-'}\n\n"
         f"{pilihan_surat}"
-        f"{_teks_menu_surat()}\n\n"
+        f"{_teks_menu_surat(db)}\n\n"
         "Apakah data diri Anda di atas sudah sesuai/benar? (Ketik 'benar' / 'sesuai' "
         "untuk penerbitan surat, atau ketik perbaikan jika ada kesalahan data)."
     )
@@ -430,14 +525,14 @@ def kirim_sapaan(
 
     # Simpan state sesi untuk diproses langkah berikutnya (konfirmasi / pilih surat / generate PDF)
     if not sesi:
-        sesi = SessionChat(wa_id=jid, state="Validasi Data Diri", field_update=jenis_surat)
+        sesi = SessionChat(wa_id=jid, state="Validasi Data Diri", field_update=template_terdeteksi.kode if template_terdeteksi else None)
         db.add(sesi)
     else:
         sesi.state = "Validasi Data Diri"
-        sesi.field_update = jenis_surat
+        sesi.field_update = template_terdeteksi.kode if template_terdeteksi else None
     db.commit()
 
-    return {"status": status, "wa_id": jid, "state": "Validasi Data Diri", "jenis_surat": jenis_surat}
+    return {"status": status, "wa_id": jid, "state": "Validasi Data Diri", "template": template_terdeteksi.kode if template_terdeteksi else None}
 
 
 # ---------- Endpoint: Catat Permintaan Perbaikan Data ----------
@@ -465,16 +560,16 @@ def catat_perbaikan(
     # Guard: selama validasi data, pesan yang jelas-jelas memilih jenis surat
     # bukan permintaan koreksi — perbarui pilihan lalu tunggu konfirmasi ulang.
     if sesi and sesi.state == "Validasi Data Diri":
-        jenis_pilihan = deteksi_jenis_surat(pesan)
-        if jenis_pilihan:
-            sesi.field_update = jenis_pilihan
+        template_pilihan = _pilih_template_dari_teks(db, pesan)
+        if template_pilihan:
+            sesi.field_update = template_pilihan.kode
             db.commit()
             _kirim_teks_wa(
                 jid,
-                f"Jenis surat diperbarui ke: {judul_dari_jenis(jenis_pilihan)}.\n\n"
+                f"Layanan surat diperbarui ke: {template_pilihan.nama} ({template_pilihan.kode}).\n\n"
                 "Apakah data diri Anda sudah sesuai? Ketik 'benar' untuk "
                 "menerbitkan surat, atau tuliskan perbaikan bila ada data keliru.", db=db)
-            return {"pesan": "Jenis surat diperbarui", "wa_id": jid, "jenis_surat": jenis_pilihan}
+            return {"pesan": "Layanan surat diperbarui", "wa_id": jid, "template": template_pilihan.kode}
 
     db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=pesan, status=PerbaikanStatus.pending))
 
@@ -507,7 +602,8 @@ def generate_dan_kirim_pdf(
     """Generate PDF surat, simpan ke static, kirim ke WhatsApp.
     Bisa dipanggil dengan NIM (admin) atau wa_id (bot).
 
-    Jenis surat diambil dari parameter eksplisit → field_update sesi.
+    Template surat di-resolve dari parameter eksplisit (kode template atau
+    jenis bawaan lama "1"-"4") → field_update sesi (kode template).
     Kalau keduanya kosong, JANGAN menebak default: kirim menu pilihan dan
     set state 'Pilih Surat' (alur lanjut lewat /send-reply). Setelah berhasil,
     state sesi menjadi 'Selesai'."""
@@ -548,10 +644,11 @@ def generate_dan_kirim_pdf(
             "message": "Mahasiswa belum terdaftar di database.",
         }
 
-    # Data sudah dikonfirmasi tapi jenis surat belum dipilih → minta pilihan.
-    if not target_jenis:
+    # Data sudah dikonfirmasi → resolve master template terpilih.
+    template = _template_dari_referensi(db, target_jenis)
+    if template is None:
         if jid:
-            _kirim_menu_pilihan(jid, "Data Anda telah dikonfirmasi. Silakan pilih jenis surat yang diinginkan:")
+            _kirim_menu_pilihan(jid, "Data Anda telah dikonfirmasi. Silakan pilih layanan surat yang diinginkan:", db=db)
             if sesi:
                 sesi.state = "Pilih Surat"
                 sesi.field_update = None
@@ -560,8 +657,8 @@ def generate_dan_kirim_pdf(
             "status": "pilih_surat",
             "url": "",
             "filename": "",
-            "message": "Jenis surat belum dipilih; menu pilihan telah dikirim.",
+            "message": "Layanan surat belum dipilih; menu pilihan telah dikirim.",
         }
 
-    hasil = _terbitkan_dan_kirim(db, request, mahasiswa, str(target_jenis), jid, sesi)
+    hasil = _terbitkan_dan_kirim(db, request, mahasiswa, template, jid, sesi)
     return hasil
