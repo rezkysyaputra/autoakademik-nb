@@ -1,0 +1,136 @@
+"""Entry point FastAPI AutoAkademik-NB.
+
+Saat startup:
+1. Auto-create tabel (kalau belum ada)
+2. Seed data default: 3 program studi, akun admin, akun mahasiswa demo + profil + sesi chatbot
+
+Root path '/' → redirect ke halaman login.
+"""
+
+import os
+from datetime import date
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.database import engine, Base, SessionLocal
+from app.models import User, ProgramStudi, Mahasiswa, UserRole, SessionChat
+from app.auth import hash_password
+from app.routers import api, auth, mahasiswa, admin
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="Sistem Otomasi Layanan Akademik Kemahasiswaan Berbasis Naive Bayes & n8n",
+)
+
+# CORS: same-origin web UI, jadi tidak perlu wildcard. Hanya izinkan host lokal dev.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Static files (PDF surat, css, js)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+for sub in ("surat", "css", "js"):
+    os.makedirs(os.path.join(STATIC_DIR, sub), exist_ok=True)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# Router API + Web
+app.include_router(api.router)
+app.include_router(auth.router)
+app.include_router(mahasiswa.router)
+app.include_router(admin.router)
+
+
+# ---------- Startup: tabel + seed ----------
+
+@app.on_event("startup")
+def on_startup():
+    """Pastikan tabel ada, lalu isi data default kalau DB masih kosong."""
+    try:
+        Base.metadata.create_all(bind=engine)
+        print("[Startup] Tabel database siap.")
+    except Exception as e:
+        print(f"[Startup Error] Gagal create tabel: {e}")
+
+    try:
+        _seed_data_default()
+    except Exception as e:
+        print(f"[Startup Warning] Gagal seed data: {e}")
+
+
+def _seed_data_default():
+    """Seed 3 program studi, akun admin, akun + profil mahasiswa demo, sesi chatbot."""
+    db = SessionLocal()
+    try:
+        # 1. Program Studi default
+        if db.query(ProgramStudi).count() == 0:
+            db.add_all([
+                ProgramStudi(id=1, nama_prodi="Teknik Informatika", fakultas="Fakultas Teknik"),
+                ProgramStudi(id=2, nama_prodi="Sistem Informasi", fakultas="Fakultas Ilmu Komputer"),
+                ProgramStudi(id=3, nama_prodi="Teknik Elektro", fakultas="Fakultas Teknik"),
+            ])
+            db.commit()
+
+        # 2. Akun admin default (ganti password setelah deploy!)
+        if db.query(User).filter(User.username == "admin").first() is None:
+            db.add(User(
+                username="admin",
+                password=hash_password("admin123"),
+                role=UserRole.admin,
+            ))
+            db.commit()
+            print("[Startup] Seed akun admin (admin/admin123) — ganti setelah deploy!")
+
+        # 3. Akun Mahasiswa default (NIM 210101001)
+        if db.query(User).filter(User.username == "210101001").first() is None:
+            db.add(User(
+                username="210101001",
+                password=hash_password("mahasiswa123"),
+                role=UserRole.mahasiswa,
+                nim="210101001",
+            ))
+            db.commit()
+            print("[Startup] Seed akun mahasiswa demo (210101001/mahasiswa123).")
+
+        # 4. Profil Mahasiswa default
+        if db.query(Mahasiswa).filter(Mahasiswa.nim == "210101001").first() is None:
+            db.add(Mahasiswa(
+                nim="210101001",
+                nama="Muh. Rezky Syaputra",
+                tempat_lahir="Makassar",
+                tanggal_lahir=date(2002, 5, 15),
+                program_studi_id=1,
+                semester=6,
+                alamat="Jl. Perintis Kemerdekaan KM 10, Makassar",
+                email="rezky@student.ac.id",
+                no_hp="6285219331476",
+                status_mahasiswa=True,
+                wa_id="203950867378424@lid",  # LID contoh — update via admin setelah WAHA terkoneksi
+            ))
+            db.commit()
+        # else: jangan overwrite wa_id — admin/user bisa sudah update ke JID sebenarnya
+
+        # 5. Sesi chatbot default untuk LID demo
+        demo_jid = "203950867378424@lid"
+        if db.query(SessionChat).filter(SessionChat.wa_id == demo_jid).first() is None:
+            db.add(SessionChat(wa_id=demo_jid, state="Awal"))
+            db.commit()
+
+        print("[Startup] Seed data lengkap.")
+    finally:
+        db.close()
+
+
+@app.get("/")
+def root():
+    """Root path: redirect ke halaman login."""
+    return RedirectResponse(url="/login")

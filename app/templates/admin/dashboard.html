@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+
+{% block title %}Kelola Data Mahasiswa | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    
+    <!-- Section Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h2 class="font-headline-lg text-on-background">Data Mahasiswa &amp; Validasi</h2>
+            <p class="text-on-surface-variant font-body-lg">Kelola dan verifikasi data administrasi akademik mahasiswa di seluruh program studi.</p>
+        </div>
+        <button onclick="openAddModal()" class="px-5 py-2.5 bg-primary text-on-primary font-bold rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-lg shadow-primary/20 shrink-0">
+            <span class="material-symbols-outlined text-[20px]">person_add</span>
+            <span>Tambah Mahasiswa Baru</span>
+        </button>
+    </div>
+
+    {% if success %}
+    <div class="p-4 rounded-lg bg-secondary-container/20 border border-secondary-container/40 text-secondary font-body-sm flex items-center gap-3">
+        <span class="material-symbols-outlined text-[20px]">check_circle</span>
+        <span>{{ success }}</span>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="p-4 rounded-lg bg-error-container/30 border border-error-container text-error font-body-sm flex items-center gap-3">
+        <span class="material-symbols-outlined text-[20px]">warning</span>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Stats Bento Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Card 1: Total Mahasiswa -->
+        <div class="bg-surface-container border border-outline-variant p-6 rounded-xl hover:border-primary/50 transition-colors group">
+            <div class="flex justify-between items-start mb-4">
+                <span class="p-2 bg-primary/10 text-primary rounded-lg">
+                    <span class="material-symbols-outlined">group</span>
+                </span>
+                <span class="text-secondary font-label-caps flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs">trending_up</span>
+                    Aktif
+                </span>
+            </div>
+            <p class="text-on-surface-variant font-label-caps uppercase mb-1">Total Mahasiswa</p>
+            <h3 class="font-display-lg text-on-surface">{{ students|length }}</h3>
+        </div>
+
+        <!-- Card 2: Data Valid -->
+        {% set valid_count = students|rejectattr('has_pending_perbaikan')|list|length %}
+        <div class="bg-surface-container border border-outline-variant p-6 rounded-xl hover:border-secondary/50 transition-colors group">
+            <div class="flex justify-between items-start mb-4">
+                <span class="p-2 bg-secondary/10 text-secondary rounded-lg">
+                    <span class="material-symbols-outlined">check_circle</span>
+                </span>
+                <span class="text-on-surface-variant font-label-caps">Terverifikasi</span>
+            </div>
+            <p class="text-on-surface-variant font-label-caps uppercase mb-1">Data Valid</p>
+            <h3 class="font-display-lg text-secondary">{{ valid_count }}</h3>
+        </div>
+
+        <!-- Card 3: Minta Perbaikan -->
+        {% set pending_count = students|selectattr('has_pending_perbaikan')|list|length %}
+        <div class="bg-surface-container border border-outline-variant p-6 rounded-xl hover:border-error/50 transition-colors group">
+            <div class="flex justify-between items-start mb-4">
+                <span class="p-2 bg-error/10 text-error rounded-lg">
+                    <span class="material-symbols-outlined">error</span>
+                </span>
+                <span class="text-error font-label-caps">Perlu Tindakan</span>
+            </div>
+            <p class="text-on-surface-variant font-label-caps uppercase mb-1">Minta Perbaikan</p>
+            <h3 class="font-display-lg text-error">{{ pending_count }}</h3>
+        </div>
+
+        <!-- Card 4: Otomasi Berjalan -->
+        <div class="bg-surface-container border border-outline-variant p-6 rounded-xl hover:border-tertiary/50 transition-colors group">
+            <div class="flex justify-between items-start mb-4">
+                <span class="p-2 bg-tertiary/10 text-tertiary rounded-lg">
+                    <span class="material-symbols-outlined">auto_awesome</span>
+                </span>
+                <span class="text-tertiary font-label-caps">Klasifikasi</span>
+            </div>
+            <p class="text-on-surface-variant font-label-caps uppercase mb-1">Otomasi Berjalan</p>
+            <h3 class="font-display-lg text-on-surface">100%</h3>
+        </div>
+
+        <!-- Card 5: Sesi WhatsApp -->
+        <div class="bg-surface-container border border-outline-variant p-6 rounded-xl hover:border-primary/50 transition-colors group">
+            <div class="flex justify-between items-start mb-4">
+                <span class="p-2 bg-secondary/10 text-secondary rounded-lg">
+                    <span class="material-symbols-outlined">chat</span>
+                </span>
+                <span class="text-secondary font-label-caps flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs">bolt</span>
+                    Layanan
+                </span>
+            </div>
+            <p class="text-on-surface-variant font-label-caps uppercase mb-1">Sesi WhatsApp</p>
+            <h3 class="font-display-lg text-on-surface">Aktif</h3>
+        </div>
+    </div>
+
+    <!-- Main Data Table Container -->
+    <div class="bg-surface-container border border-outline-variant rounded-xl overflow-hidden">
+        <div class="p-6 border-b border-outline-variant flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface-container-high/50">
+            <h3 class="font-title-md text-on-surface">Data Diri Mahasiswa Terintegrasi</h3>
+            
+            <div class="relative w-full sm:w-72">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-body-lg">search</span>
+                <input class="bg-surface-container-lowest border border-outline-variant/40 rounded-full pl-10 pr-4 py-2 w-full text-body-sm focus:ring-1 focus:ring-primary text-on-surface"
+                    id="searchInput" onkeyup="filterTable()" placeholder="Cari NIM atau Nama..." type="text"/>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse" id="studentTable">
+                <thead>
+                    <tr class="bg-surface-container-lowest/30 border-b border-outline-variant text-on-surface-variant font-label-caps uppercase tracking-wider">
+                        <th class="px-6 py-4">Status Validasi</th>
+                        <th class="px-6 py-4">NIM &amp; Nama Mahasiswa</th>
+                        <th class="px-6 py-4">Program Studi</th>
+                        <th class="px-6 py-4">Kontak / WA ID</th>
+                        <th class="px-6 py-4">Catatan Perbaikan Data</th>
+                        <th class="px-6 py-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/30 text-body-sm">
+                    {% for item in students %}
+                    {% set m = item.object %}
+                    <tr class="hover:bg-surface-container-highest/50 transition-colors {% if item.has_pending_perbaikan %} bg-error-container/10 {% endif %}">
+                        
+                        <!-- Status Indicator -->
+                        <td class="px-6 py-4">
+                            {% if item.has_pending_perbaikan %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-error/10 text-error border border-error/30 font-label-caps animate-pulse">
+                                <span class="material-symbols-outlined text-xs">warning</span>
+                                <span>Minta Perbaikan</span>
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-secondary/10 text-secondary border border-secondary/30 font-label-caps">
+                                <span class="material-symbols-outlined text-xs">check_circle</span>
+                                <span>Data Valid</span>
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- NIM & Nama -->
+                        <td class="px-6 py-4">
+                            <span class="font-mono font-bold text-primary block text-xs">{{ m.nim }}</span>
+                            <span class="font-bold text-on-surface text-sm block">{{ m.nama }}</span>
+                        </td>
+
+                        <!-- Prodi & Semester -->
+                        <td class="px-6 py-4">
+                            <span class="block font-medium text-on-surface text-xs">{{ m.program_studi.nama_prodi if m.program_studi else '-' }}</span>
+                            <span class="text-[10px] text-on-surface-variant">Semester {{ m.semester }}</span>
+                        </td>
+
+                        <!-- Kontak -->
+                        <td class="px-6 py-4 font-mono text-xs text-on-surface">
+                            <span class="block text-secondary font-bold">{{ m.no_hp }}</span>
+                            <span class="text-[10px] text-on-surface-variant block truncate max-w-[140px] opacity-70">{{ m.wa_id or '-' }}</span>
+                        </td>
+
+                        <!-- Catatan Perbaikan -->
+                        <td class="px-6 py-4 text-xs">
+                            {% if item.pending_notes %}
+                                {% for note in item.pending_notes %}
+                                <div class="p-2 rounded bg-error-container/30 border border-error-container text-error text-[11px] mb-1 max-w-xs">
+                                    <span class="material-symbols-outlined text-[14px] text-error align-middle mr-1">chat</span>
+                                    <span>"{{ note.pesan_perbaikan }}"</span>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-on-surface-variant text-[11px] italic opacity-60">Tidak ada catatan</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Aksi Buttons -->
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <button onclick="openEditModal('{{ m.id }}', '{{ m.nim }}', '{{ m.nama|escape }}', '{{ m.tempat_lahir or '' }}', '{{ m.tanggal_lahir or '' }}', '{{ m.program_studi_id or '' }}', '{{ m.semester or '' }}', '{{ m.alamat|escape or '' }}', '{{ m.email or '' }}', '{{ m.no_hp }}', '{{ m.wa_id or '' }}', '{{ item.has_pending_perbaikan|lower }}')"
+                                class="px-4 py-2 bg-primary text-on-primary font-label-caps rounded hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-xs">edit</span>
+                                <span>Edit Data</span>
+                            </button>
+
+                            {% if item.has_pending_perbaikan %}
+                            <form action="/admin/perbaikan/resolve" method="POST" class="inline">
+                                <input type="hidden" name="wa_id" value="{{ m.wa_id }}">
+                                <button type="submit" class="px-4 py-2 bg-secondary text-on-secondary font-label-caps rounded hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-xs">check</span>
+                                    <span>Selesai</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div id="editModal" class="fixed inset-0 z-50 hidden bg-surface-dim/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-2xl rounded-xl p-6 border border-outline-variant shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-outline-variant/40 pb-4 mb-4">
+            <h3 class="font-title-md text-on-surface flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">edit_square</span>
+                <span>Edit Data Diri Mahasiswa</span>
+            </h3>
+            <button onclick="closeEditModal()" class="text-on-surface-variant hover:text-on-surface text-xl font-bold">&times;</button>
+        </div>
+
+        <form action="/admin/mahasiswa/edit" method="POST" class="space-y-4 text-body-sm">
+            <input type="hidden" id="edit_id" name="id">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">NIM (Hanya Baca)</label>
+                    <input type="text" id="edit_nim" readonly class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/40 rounded text-on-surface-variant font-mono text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Nama Lengkap</label>
+                    <input type="text" id="edit_nama" name="nama" required class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Tempat Lahir</label>
+                    <input type="text" id="edit_tempat_lahir" name="tempat_lahir" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Tanggal Lahir</label>
+                    <input type="date" id="edit_tanggal_lahir" name="tanggal_lahir" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Program Studi</label>
+                    <select id="edit_program_studi_id" name="program_studi_id" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                        {% for p in prodi_list %}
+                        <option value="{{ p.id }}">{{ p.nama_prodi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Semester</label>
+                    <input type="number" id="edit_semester" name="semester" min="1" max="14" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">No. HP / WhatsApp</label>
+                    <input type="text" id="edit_no_hp" name="no_hp" required class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface font-mono text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Email</label>
+                    <input type="email" id="edit_email" name="email" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Alamat Domisili</label>
+                <textarea id="edit_alamat" name="alamat" rows="2" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs"></textarea>
+            </div>
+
+            <div>
+                <label class="font-label-caps text-on-surface-variant uppercase block mb-1">WA ID (Format: 628xxx@c.us)</label>
+                <input type="text" id="edit_wa_id" name="wa_id" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface font-mono text-xs">
+            </div>
+
+            <div class="p-3 rounded-lg bg-surface-container-high border border-outline-variant/40 flex items-center gap-3">
+                <input type="checkbox" id="edit_resolve_perbaikan" name="resolve_perbaikan" value="true" class="w-4 h-4 rounded text-primary bg-surface-container-lowest border-outline-variant">
+                <label for="edit_resolve_perbaikan" class="font-label-caps text-on-surface text-xs">
+                    Tandai Permintaan Perbaikan Selesai &amp; Reset Chatbot State ke 'Awal'
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/40">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 border border-outline-variant rounded font-label-caps hover:bg-surface-container-highest">
+                    Batal
+                </button>
+                <button type="submit" class="px-6 py-2 bg-primary text-on-primary font-label-caps rounded hover:brightness-110 active:scale-95 shadow-lg shadow-primary/20">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- Add Student Modal -->
+<div id="addModal" class="fixed inset-0 z-50 hidden bg-surface-dim/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-2xl rounded-xl p-6 border border-outline-variant shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-outline-variant/40 pb-4 mb-4">
+            <h3 class="font-title-md text-on-surface flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">person_add</span>
+                <span>Tambah Data Mahasiswa Baru</span>
+            </h3>
+            <button onclick="closeAddModal()" class="text-on-surface-variant hover:text-on-surface text-xl font-bold">&times;</button>
+        </div>
+
+        <form action="/admin/mahasiswa/add" method="POST" class="space-y-4 text-body-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">NIM *</label>
+                    <input type="text" name="nim" required placeholder="Contoh: 210101003" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface font-mono text-xs focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Nama Lengkap *</label>
+                    <input type="text" name="nama" required placeholder="Nama Lengkap Mahasiswa" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Tempat Lahir</label>
+                    <input type="text" name="tempat_lahir" placeholder="Kota Kelahiran" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Tanggal Lahir</label>
+                    <input type="date" name="tanggal_lahir" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Program Studi</label>
+                    <select name="program_studi_id" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                        {% for p in prodi_list %}
+                        <option value="{{ p.id }}">{{ p.nama_prodi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Semester</label>
+                    <input type="number" name="semester" min="1" max="14" value="1" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">No. HP / WhatsApp *</label>
+                    <input type="text" name="no_hp" required placeholder="08xxxxxxxxxx / 628xxxxxxxxxx" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface font-mono text-xs">
+                </div>
+
+                <div>
+                    <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Email</label>
+                    <input type="email" name="email" placeholder="mahasiswa@student.ac.id" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="font-label-caps text-on-surface-variant uppercase block mb-1">Alamat Domisili</label>
+                <textarea name="alamat" rows="2" placeholder="Alamat lengkap domisili" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface text-xs"></textarea>
+            </div>
+
+            <div>
+                <label class="font-label-caps text-on-surface-variant uppercase block mb-1">WA ID (Opsional, Format: 628xxx@c.us)</label>
+                <input type="text" name="wa_id" placeholder="Biarkan kosong untuk otomatis dari No HP" class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface font-mono text-xs">
+            </div>
+
+            <div class="p-3 rounded-lg bg-surface-container-high border border-outline-variant/40 flex items-center gap-3">
+                <span class="material-symbols-outlined text-secondary text-sm">info</span>
+                <p class="font-label-caps text-on-surface-variant text-[11px]">
+                    Akun login portal Mahasiswa akan otomatis dibuat (Username: <strong class="text-primary">NIM</strong>, Password Default: <strong class="text-secondary">mahasiswa123</strong>).
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/40">
+                <button type="button" onclick="closeAddModal()" class="px-4 py-2 border border-outline-variant rounded font-label-caps hover:bg-surface-container-highest">
+                    Batal
+                </button>
+                <button type="submit" class="px-6 py-2 bg-primary text-on-primary font-label-caps rounded hover:brightness-110 active:scale-95 shadow-lg shadow-primary/20">
+                    Tambah Mahasiswa
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddModal() {
+        document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+        document.getElementById('addModal').classList.add('hidden');
+    }
+
+    function openEditModal(id, nim, nama, tempat_lahir, tanggal_lahir, prodi_id, semester, alamat, email, no_hp, wa_id, has_pending) {
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_nim').value = nim;
+        document.getElementById('edit_nama').value = nama;
+        document.getElementById('edit_tempat_lahir').value = tempat_lahir;
+        document.getElementById('edit_tanggal_lahir').value = tanggal_lahir;
+        document.getElementById('edit_program_studi_id').value = prodi_id;
+        document.getElementById('edit_semester').value = semester;
+        document.getElementById('edit_alamat').value = alamat;
+        document.getElementById('edit_email').value = email;
+        document.getElementById('edit_no_hp').value = no_hp;
+        document.getElementById('edit_wa_id').value = wa_id;
+        document.getElementById('edit_resolve_perbaikan').checked = (has_pending === 'true');
+        
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function filterTable() {
+        var input, filter, table, tr, td, i, txtValue;
+        input = document.getElementById("searchInput");
+        filter = input.value.toUpperCase();
+        table = document.getElementById("studentTable");
+        tr = table.getElementsByTagName("tr");
+        for (i = 1; i < tr.length; i++) {
+            td = tr[i].getElementsByTagName("td")[1];
+            if (td) {
+                txtValue = td.textContent || td.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }       
+        }
+    }
+</script>
+{% endblock %}

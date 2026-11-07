@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk System | AutoAkademik-NB{% endblock %}
+
+{% block public_content %}
+<div class="relative w-full max-w-[440px] px-4">
+    <!-- Ambient Background Glows -->
+    <div class="absolute -top-32 -left-32 w-80 h-80 bg-primary-container/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-80 h-80 bg-secondary-container/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="glass-card rounded-xl p-8 sm:p-10 relative z-10">
+        <!-- Branding Header -->
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-14 h-14 bg-primary-container rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-primary-container/30">
+                <span class="material-symbols-outlined text-white text-[32px]">terminal</span>
+            </div>
+            <h1 class="text-2xl font-bold text-primary tracking-tight text-center">
+                AutoAkademik-NB
+            </h1>
+            <p class="text-xs text-on-surface-variant mt-1.5 text-center opacity-80">
+                Sistem Otomasi Layanan Akademik Kemahasiswaan
+            </p>
+        </div>
+
+        {% if error %}
+        <div class="mb-6 p-4 rounded-lg bg-error-container/30 border border-error-container text-error text-xs flex items-center space-x-3">
+            <span class="material-symbols-outlined text-[20px]">warning</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+
+        <form action="/login" method="POST" class="space-y-5">
+            <!-- Username / NIM -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block" for="username">
+                    NIM / Username
+                </label>
+                <div class="relative group">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] group-focus-within:text-primary transition-colors">
+                        person
+                    </span>
+                    <input type="text" id="username" name="username" required placeholder="Masukkan NIM atau Username"
+                        class="w-full bg-[#161616] border border-outline-variant rounded-lg py-3.5 pl-12 pr-4 text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-outline/50 transition-all">
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between items-center">
+                    <label class="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block" for="password">
+                        Password
+                    </label>
+                </div>
+                <div class="relative group">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] group-focus-within:text-primary transition-colors">
+                        lock
+                    </span>
+                    <input type="password" id="password" name="password" required placeholder="••••••••"
+                        class="w-full bg-[#161616] border border-outline-variant rounded-lg py-3.5 pl-12 pr-12 text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-outline/50 transition-all">
+                    <button type="button" id="togglePasswordBtn" class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[20px]">visibility</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+                <button type="submit" class="w-full bg-primary-container hover:bg-primary-container/90 text-white font-semibold py-3.5 rounded-lg shadow-lg shadow-primary-container/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm">
+                    <span>Masuk Layanan</span>
+                    <span class="material-symbols-outlined text-[20px]">login</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Demo Accounts Info -->
+        <div class="mt-8 pt-6 border-t border-outline-variant/30 text-xs text-on-surface-variant space-y-3">
+            <p class="text-center font-medium">Akun Pengujian (Demo):</p>
+            <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                <div class="p-2.5 bg-surface-container rounded border border-outline-variant/40">
+                    <span class="text-secondary font-bold block">Mahasiswa:</span>
+                    <span>210101001</span><br/>
+                    <span class="text-outline">mahasiswa123</span>
+                </div>
+                <div class="p-2.5 bg-surface-container rounded border border-outline-variant/40">
+                    <span class="text-primary font-bold block">Admin:</span>
+                    <span>admin</span><br/>
+                    <span class="text-outline">admin123</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const toggleBtn = document.getElementById('togglePasswordBtn');
+    const passInput = document.getElementById('password');
+    const icon = toggleBtn.querySelector('span');
+
+    toggleBtn.addEventListener('click', () => {
+        const isPass = passInput.type === 'password';
+        passInput.type = isPass ? 'text' : 'password';
+        icon.textContent = isPass ? 'visibility_off' : 'visibility';
+    });
+</script>
+{% endblock %}

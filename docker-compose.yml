@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # 1. WAHA WhatsApp Gateway
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: waha_autoakademik
+    restart: always
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - WHATSAPP_SWAGGER_NO_PASSWORD=true
+      - WHATSAPP_SWAGGER_ENABLED=true
+      - WAHA_DASHBOARD_ENABLED=true
+      - WAHA_DASHBOARD_USERNAME=admin
+      - WAHA_DASHBOARD_PASSWORD=admin
+      - WHATSAPP_DASHBOARD_USERNAME=admin
+      - WHATSAPP_DASHBOARD_PASSWORD=admin
+      - WHATSAPP_SWAGGER_USERNAME=admin
+      - WHATSAPP_SWAGGER_PASSWORD=admin
+      - WAHA_SECURITY_MODE=none
+      - WAHA_API_KEY=admin
+      - WHATSAPP_HOOK_URL=http://n8n:5678/webhook/wa-incoming
+      - WHATSAPP_HOOK_EVENTS=message
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  # 2. n8n Engine
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n_autoakademik
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://n8n:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  # 3. FastAPI Backend
+  web_api:
+    build: .
+    container_name: fastapi_autoakademik
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=mysql_db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=db_autoakademik_nb
+      - BOT_WA_NUMBER=${BOT_WA_NUMBER:-6285177450629}
+
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+
+  # 4. MySQL Database
+  mysql_db:
+    image: mysql:8.0
+    container_name: mysql_autoakademik
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_autoakademik_nb
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  waha_sessions:
+  n8n_data:
+  mysql_data:

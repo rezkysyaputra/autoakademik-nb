@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AutoAkademik-NB{% endblock %}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Google Fonts Inter & Material Symbols Outlined -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind config: palet terang (light mode) -->
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "outline": "#73768a",
+                        "inverse-surface": "#2f3033",
+                        "surface-dim": "#dcd9d8",
+                        "surface": "#fcf8f8",
+                        "on-background": "#1c1b1c",
+                        "surface-container": "#f0eded",
+                        "primary-container": "#3f51b5",
+                        "on-surface": "#1c1b1c",
+                        "primary": "#3f51b5",
+                        "error": "#ba1a1a",
+                        "secondary-container": "#00a572",
+                        "outline-variant": "#c5c5d4",
+                        "surface-tint": "#3f51b5",
+                        "surface-container-highest": "#e5e2e1",
+                        "surface-container-low": "#f7f3f3",
+                        "surface-variant": "#e5e2e1",
+                        "background": "#fcf8f8",
+                        "surface-bright": "#fff8f8",
+                        "on-primary": "#ffffff",
+                        "secondary": "#00805c",
+                        "on-error": "#ffffff",
+                        "surface-container-high": "#eae7e7",
+                        "surface-container-lowest": "#ffffff",
+                        "error-container": "#ffdada",
+                        "on-secondary-container": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "on-error-container": "#410002",
+                        "secondary-fixed-dim": "#00805c",
+                        "tertiary-fixed": "#ffdad7",
+                        "on-primary-fixed": "#00105c",
+                        "tertiary": "#b41521",
+                        "on-primary-container": "#ffffff",
+                        "on-tertiary-container": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "primary-fixed-dim": "#3f51b5",
+                        "on-tertiary-fixed-variant": "#930013",
+                        "primary-fixed": "#dee0ff",
+                        "on-secondary-fixed-variant": "#005236",
+                        "tertiary-container": "#b41521",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-surface-variant": "#454652",
+                        "inverse-primary": "#bac3ff",
+                        "on-secondary-fixed": "#002113",
+                        "inverse-on-surface": "#f4f0ef",
+                        "on-primary-fixed-variant": "#293ca0",
+                        "on-tertiary-fixed": "#410004",
+                        "tertiary-fixed-dim": "#ffb3ad"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "gutter": "24px",
+                        "container-max": "1440px",
+                        "margin-desktop": "40px",
+                        "margin-mobile": "16px",
+                        "unit": "4px"
+                    },
+                    fontFamily: {
+                        "sans": ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #fcf8f8;
+            color: #1c1b1c;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-display-lg { font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; }
+        .font-headline-lg { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; }
+        .font-headline-lg-mobile { font-size: 22px; line-height: 30px; font-weight: 600; }
+        .font-title-md { font-size: 18px; line-height: 26px; font-weight: 600; }
+        .font-body-lg { font-size: 15px; line-height: 22px; font-weight: 400; }
+        .font-body-sm { font-size: 13px; line-height: 18px; font-weight: 400; }
+        .font-label-caps { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid #e5e2e1;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        }
+        .glass-header {
+            background: rgba(252, 248, 248, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e5e2e1;
+        }
+        .node-accent-indigo { border-left: 4px solid #3f51b5; }
+        .node-accent-green { border-left: 4px solid #00a572; }
+        .node-accent-red { border-left: 4px solid #b41521; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c5c5d4; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased overflow-hidden bg-background text-on-background">
+
+    {% if user %}
+    <div class="flex h-screen w-full">
+        <!-- Sidebar Navigation (Full Indonesian) -->
+        <aside class="w-64 h-screen fixed left-0 top-0 bg-surface-container-low border-r border-outline-variant z-40 hidden md:flex flex-col py-6">
+            <div class="px-6 mb-8">
+                <h1 class="font-headline-lg-mobile text-primary tracking-tight font-bold">AutoAkademik</h1>
+                <p class="font-label-caps text-on-surface-variant opacity-70 mt-0.5">
+                    {% if user.role.value == 'admin' %}TERMINAL ADMIN{% else %}PORTAL MAHASISWA{% endif %}
+                </p>
+            </div>
+
+            <nav class="flex-1 space-y-1">
+                {% if user.role.value == 'admin' %}
+                <a href="/admin/dashboard" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/dashboard' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/dashboard' %}font-variation-settings: 'FILL' 1;{% endif %}">group</span>
+                    <span class="font-label-caps">Data Mahasiswa</span>
+                </a>
+                <a href="/admin/surat" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/surat' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/surat' %}font-variation-settings: 'FILL' 1;{% endif %}">print</span>
+                    <span class="font-label-caps">Cetak Surat</span>
+                </a>
+                <a href="/admin/accounts" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/accounts' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/accounts' %}font-variation-settings: 'FILL' 1;{% endif %}">manage_accounts</span>
+                    <span class="font-label-caps">Kelola Akun</span>
+                </a>
+                {% else %}
+                <a href="/mahasiswa/dashboard" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/dashboard' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/dashboard' %}font-variation-settings: 'FILL' 1;{% endif %}">dashboard</span>
+                    <span class="font-label-caps">Dashboard</span>
+                </a>
+                <a href="/mahasiswa/surat" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/surat' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/surat' %}font-variation-settings: 'FILL' 1;{% endif %}">description</span>
+                    <span class="font-label-caps">Layanan Surat</span>
+                </a>
+                <a href="/mahasiswa/profile" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/profile' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
+                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/profile' %}font-variation-settings: 'FILL' 1;{% endif %}">person</span>
+                    <span class="font-label-caps">Profil &amp; Keamanan</span>
+                </a>
+                {% endif %}
+            </nav>
+
+
+
+            <div class="border-t border-outline-variant pt-3 space-y-1">
+                <div class="px-4 py-2 flex items-center justify-between">
+                    <div class="overflow-hidden">
+                        <p class="font-body-sm font-bold text-on-surface truncate">{{ user.username }}</p>
+                        <span class="font-label-caps text-[9px] text-primary uppercase">{{ user.role.value }}</span>
+                    </div>
+                    <a href="/logout" class="text-on-surface-variant hover:text-error transition-colors" title="Keluar">
+                        <span class="material-symbols-outlined text-[20px]">logout</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="md:ml-64 min-h-screen relative flex-1 flex flex-col bg-background">
+            <!-- Header Bar -->
+            <header class="sticky top-0 z-30 flex justify-between items-center w-full px-6 md:px-8 h-16 glass-header">
+                <div class="flex items-center gap-4">
+                    <h2 class="font-headline-lg-mobile font-bold text-primary">
+                        {% if user.role.value == 'admin' %}Terminal Admin{% else %}Portal Mahasiswa{% endif %}
+                    </h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                </div>
+            </header>
+
+            <!-- Scrollable Content Canvas -->
+            <section class="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-8 space-y-8">
+                {% block content %}{% endblock %}
+            </section>
+
+            <!-- Footer -->
+            <footer class="h-10 border-t border-outline-variant/30 flex items-center justify-center bg-surface-container-lowest">
+                <p class="text-[10px] font-label-caps text-on-surface-variant tracking-widest opacity-50">
+                    &copy; 2026 AUTOAKADEMIK-NB &bull; LAYANAN AKADEMIK KEMAHASISWAAN
+                </p>
+            </footer>
+        </main>
+    </div>
+    {% else %}
+    <!-- Public Page (Login) -->
+    <main class="flex-grow flex items-center justify-center min-h-screen bg-background p-4">
+        {% block public_content %}{% endblock %}
+    </main>
+    {% endif %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
