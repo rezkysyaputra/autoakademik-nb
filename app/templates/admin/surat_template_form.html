@@ -31,7 +31,7 @@
 <form id="templateForm"
     action="{% if template_id %}/admin/surat/template/{{ template_id }}/edit{% else %}/admin/surat/template/new{% endif %}"
     method="POST"
-    class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[250px_minmax(0,1fr)_minmax(0,420px)]">
+    class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[250px_minmax(0,1fr)]">
 
     <!-- Kolom kiri: daftar template -->
     <div class="card p-3 xl:sticky xl:top-20">
@@ -293,20 +293,21 @@
         </div>
     </div>
 
-    <!-- Kolom kanan: pratinjau PDF asli -->
-    <div class="xl:sticky xl:top-20">
-        <div class="mb-2 flex items-center justify-between px-1">
-            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Pratinjau PDF (sama dengan hasil unduhan)</p>
-            <button type="button" onclick="pratinjauLayarPenuh()" class="btn-secondary h-8 px-2.5 text-[11px]">
-                <span class="material-symbols-outlined text-[15px]">fullscreen</span>
-                Layar Penuh
-            </button>
-        </div>
-        <div id="previewContainer" class="card overflow-hidden bg-neutral-100">
-            <iframe id="previewPdf" class="h-[840px] w-full" title="Pratinjau PDF surat"></iframe>
-        </div>
-    </div>
 </form>
+
+<!-- Pratinjau PDF asli (di bawah form, lebar penuh) -->
+<div class="mt-4">
+    <div class="mb-2 flex items-center justify-between px-1">
+        <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Pratinjau PDF (sama dengan hasil unduhan)</p>
+        <button type="button" onclick="pratinjauLayarPenuh()" class="btn-secondary h-8 px-2.5 text-[11px]">
+            <span class="material-symbols-outlined text-[15px]">fullscreen</span>
+            Layar Penuh
+        </button>
+    </div>
+    <div id="previewContainer" class="card overflow-hidden bg-neutral-100">
+        <iframe id="previewPdf" class="h-[900px] w-full" title="Pratinjau PDF surat"></iframe>
+    </div>
+</div>
 
 <template id="fieldRowTemplate">
     <div class="field-row grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-12">
