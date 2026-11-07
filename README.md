@@ -1,123 +1,149 @@
 # 🎓 AutoAkademik-NB: Sistem Otomasi Layanan Akademik Kemahasiswaan Berbasis Naive Bayes & n8n
 
-Sistem otomasi pelayanan administrasi akademik kemahasiswaan berbasis WhatsApp Bot (Surat Keterangan Aktif Kuliah, Surat Izin Penelitian & Riset, Surat Keterangan Mahasiswa, serta Pelayanan Administratif Kemahasiswaan Lainnya) yang mengombinasikan **Workflow Automation (n8n)**, **Engine WhatsApp Gateway (WAHA)**, **2-Stage Intent Classifier (Multinomial Naive Bayes)**, serta **Web Management Dashboard** untuk Admin dan Mahasiswa.
+Sistem pelayanan administrasi akademik kemahasiswaan berbasis WhatsApp Bot yang mengombinasikan **Workflow Automation (n8n)**, **WhatsApp Gateway (WAHA)**, **2-Stage Intent Classifier (Multinomial Naive Bayes)**, serta **Web Portal** untuk Admin dan Mahasiswa.
+
+Seluruh surat — baik yang diterbitkan mahasiswa, admin, maupun bot — lahir dari **Master Template** yang dikelola admin: kop surat berlogo kampus, penomoran otomatis, penandatangan beserta gambar tanda tangan, dan body surat ber-font Times resmi.
 
 ---
 
-## 🛠️ Tech Stack Architecture
+## 🛠️ Tech Stack
 
 * **Backend & API:** FastAPI (Python 3.12)
-* **Frontend Dashboard:** Jinja2 + Tailwind CSS (Glassmorphic Modern UI)
+* **Frontend:** Jinja2 + Tailwind CSS (UI monokrom ala shadcn/zinc)
 * **Database:** MySQL 8.0 (Docker)
-* **WA Gateway:** WAHA Engine (WhatsApp HTTP API Docker)
+* **WA Gateway:** WAHA Engine (WhatsApp HTTP API)
 * **Orchestrator:** n8n Workflow Automation (Self-Hosted)
-* **Machine Learning:** Scikit-Learn + Joblib (Multinomial Naive Bayes + CountVectorizer)
-* **PDF Generator:** ReportLab
+* **Machine Learning:** Scikit-Learn + Joblib (2× Multinomial Naive Bayes + CountVectorizer)
+* **PDF Generator:** ReportLab (font Times, output privat di `storage/`)
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi
+## 🚀 Cara Menjalankan
 
-### 📍 Pilihan 1: Pengujian Web Dashboard & API (Lokal Tanpa Docker)
-
-Gunakan cara ini untuk mencoba antarmuka **Web Dashboard Mahasiswa**, **Web Dashboard Admin**, dan **Swagger API Testing** secara langsung:
+### 📍 Pilihan 1: Web Dashboard & API (Lokal Tanpa Docker)
 
 ```bash
-# 1. Install dependensi Python
 pip install -r requirements.txt
-
-# 2. Latih & Buat File Model Machine Learning (.pkl)
 python scripts/train_models.py
-
-# 3. Jalankan Server FastAPI
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-#### Akses Aplikasi:
-* 🌐 **Web Dashboard Login:** [http://localhost:8000/login](http://localhost:8000/login)
-* 📑 **Dokumentasi & Uji API Interaktif (Swagger UI):** [http://localhost:8000/docs](http://localhost:8000/docs)
+* 🌐 **Login:** [http://localhost:8000/login](http://localhost:8000/login)
+* 📑 **Swagger API:** [http://localhost:8000/docs](http://localhost:8000/docs)
 
-#### 🔐 Akun Pengujian (Demo):
-* **Akun Mahasiswa:** Username: `210101001` | Password: `mahasiswa123`
-* **Akun Administrator:** Username: `admin` | Password: `admin123`
+> ⚠️ Mode lokal memerlukan MySQL yang dapat diakses (lihat `docker-compose.yml`). Untuk uji penuh disarankan Pilihan 2.
 
----
+### 📍 Pilihan 2: Full-Stack Docker (Bot WhatsApp Aktif)
 
-### 📍 Pilihan 2: Panduan Menyalakan Bot WhatsApp Otomatis (Full-Stack Docker Deployment)
-
-Untuk mengaktifkan fitur **Balas Pesan Otomatis & Kirim PDF Surat via WhatsApp Bot**, ikuti 3 langkah mudah berikut:
-
-#### **Langkah 1: Jalankan Container Docker**
-Buka terminal di folder proyek, lalu jalankan:
+#### **Langkah 1: Jalankan Container**
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
-*Perintah ini akan menyalakan container `waha` (port 3000), `n8n` (port 5678), `web_api` (port 8000), dan `mysql_db` (port 3306).*
+Menyalakan `waha` (3000), `n8n` (5678), `web_api` (8000), dan `mysql_db` (3306 → host 3307).
 
-#### **Langkah 2: Tautkan Nomor WhatsApp Bot (Scan QR Code via WAHA Swagger UI)**
-1. Buka control panel WAHA di browser: 👉 **`http://localhost:3000/`**
-2. Masukkan **Username:** `admin` dan **Password:** `admin` pada popup autentikasi.
-3. Di halaman Swagger UI (`http://localhost:3000/`):
-   * Gulir ke bagian **`Sessions`** $\rightarrow$ Klik **`POST /api/sessions`** $\rightarrow$ Klik **Try it out** $\rightarrow$ Masukkan `{"name": "default"}` $\rightarrow$ Klik **Execute**.
-   * Buka **`GET /api/sessions/default/auth/qr`** (atau **`GET /api/screenshot`**) $\rightarrow$ Klik **Try it out** $\rightarrow$ **Execute**.
-   * **Scan QR Code** yang tampil menggunakan aplikasi WhatsApp di HP Anda.
+#### **Langkah 2: Sambungkan WhatsApp (Scan QR)**
+1. Buka **`http://localhost:3000/`** (login `admin`/`admin`).
+2. **Sessions → POST /api/sessions** dengan `{"name": "default"}` → Execute.
+3. **GET /api/sessions/default/`auth/qr`** → Execute → **scan QR** dari aplikasi WhatsApp.
 
-#### **Langkah 3: Impor & Aktifkan Workflow di n8n**
-1. Buka dashboard n8n di browser: 👉 **`http://localhost:5678`**
-2. Pilih menu **Workflows** $\rightarrow$ **Import from File**.
-3. Pilih file **`n8n_workflow.json`** dari repositori ini.
-4. Klik tombol **Toggle Active (ON)** pada pojok kanan atas workflow n8n.
+#### **Langkah 3: Impor Workflow n8n**
+1. Buka **`http://localhost:5678`** → **Workflows → Import from File** → pilih `n8n_workflow.json`.
+2. Aktifkan workflow (Toggle ON). *Re-import setiap file JSON diperbarui.*
+
+#### **Langkah 4: Data Dummy (opsional)**
+```bash
+docker compose exec web_api python scripts/seed_data_dummy.py
+```
+Reset total data lalu isi: prodi FMIPA UHO, 6 mahasiswa + akun portal, transkrip chat demo, contoh permintaan perbaikan, dan riwayat surat asli.
 
 ---
 
-## 🤖 Logika Percakapan State Machine (2-Stage NLP)
+## 🔐 Akun Demo
+
+| Peran | Username | Password |
+|---|---|---|
+| Administrator | `admin` | `admin123` |
+| Mahasiswa | `F1A122025` | `mahasiswa123` |
+
+---
+
+## 🤖 Alur Bot (State Machine)
+
+State sesi: **Awal → Validasi Data Diri → Pilih Surat → Selesai** (+ **Koreksi Data**).
 
 ```text
-[WAHA Message Event] -> [n8n Trigger] -> [Cek State di MySQL]
-                                              |
-                      +-----------------------+-----------------------+
-                      v                                               v
-              [State = 'Awal']                            [State = 'Validasi Data Diri']
-                      |
-         (Panggil FastAPI Model 1)                     (Panggil FastAPI Model 2)
-                      |
-     +----------------+----------------+                   +-----------+----------+
-     v                v                v                   v                      v
-[sapaan]     [pengajuan_surat]     [unknown]         [konfirmasi]           [koreksi_data]
-     |                |                |                   |                      |
-Balas Sapaan  Kirim Data Diri      Balas Belum     Update State           Update State
-              Update State         Tersedia        ('Pilih Surat')        ('Koreksi Data')
-             ('Validasi Data')                         |                      |
-                                                   Generate PDF           Catat Pengajuan
-                                                   Kirim File WA          Admin Edit Data
+[WAHA] → [n8n] → [get-state] ── Selesai/Koreksi + sapaan baru → reset ke Awal
+                     |
+        State = Validasi Data Diri?
+           | ya                  | tidak
+           v                     v
+   [Model 2: konfirmasi?]   [Model 1: pengajuan?]
+     | ya          | tidak        | pengajuan          | unknown
+     v             v              v                    v
+ [generate-pdf] [perbaikan/   [send-reply: data diri  [send-reply]
+  terbit PDF    record]        + menu layanan DINAMIS  (sapaan ramah,
+  state Selesai (Koreksi       dari Master Template    tidak diam)
+                Data)          state Validasi]
 ```
 
----
-
-## 🧪 Skema Basis Data (Tables)
-
-1. `program_studi`: Menyimpan daftar program studi & fakultas.
-2. `users`: Menyimpan kredensial autentikasi pengguna (Admin & Mahasiswa).
-3. `mahasiswa`: Menyimpan identitas lengkap mahasiswa (NIM, Nama, Prodi, No. HP, `wa_id`).
-4. `session_chat`: Mengelola state percakapan WhatsApp Bot (`Awal`, `Validasi Data Diri`, `Pilih Surat`, `Koreksi Data`).
-5. `permintaan_perbaikan`: Mencatat pesan koreksi data diri dari mahasiswa untuk ditindaklanjuti Admin.
-6. `surat_template`: Master template surat custom (kop, isi, penandatangan, custom field).
-7. `surat_terbit`: Riwayat penerbitan surat custom (snapshot data + lokasi file PDF).
+* Menu layanan bot **dinamis dari Master Template** (flag *bisa via bot WhatsApp*).
+* Pilihan mahasiswa dikenali dari **nomor urut menu, kode template (SKAK), atau nama surat** (skoring kata).
+* PDF dikirim via WAHA memakai URL unduh **ber-token** (file privat, tanpa login web).
+* Semua pesan masuk/keluar **tercatat** di tabel `pesan_chat` → tampil sebagai transkrip bubble di **Sesi Chat Bot** (admin).
 
 ---
 
-## 📝 Fitur Surat Custom (Template + Placeholder)
+## 🗃️ Skema Basis Data
 
-Admin dapat membuat jenis surat baru tanpa mengubah kode:
+1. `program_studi` — daftar program studi & fakultas.
+2. `users` — kredensial login (Admin & Mahasiswa).
+3. `mahasiswa` — identitas mahasiswa (NIM, Prodi, No. HP, `wa_id`).
+4. `session_chat` — state percakapan bot + kode template terpilih (`field_update`).
+5. `pesan_chat` — log isi percakapan WhatsApp (transkrip panel admin).
+6. `permintaan_perbaikan` — permintaan koreksi data dari mahasiswa/bot.
+7. `surat_template` — master surat: kop, format nomor, isi + placeholder, penandatangan, gambar tanda tangan, flag akses (`aktif`, `untuk_mahasiswa`, `bisa_via_bot`).
+8. `surat_terbit` — riwayat penerbitan (snapshot data + lokasi PDF privat).
 
-1. Buka **Cetak Surat → Master Template Surat** (`/admin/surat/template`).
-2. Buat template: kop, judul, format nomor, paragraf pembuka/isi/penutup, penandatangan, dan custom field.
-3. Gunakan placeholder di isi surat, contoh:
-   - Data mahasiswa: `{{nama}}`, `{{nim}}`, `{{prodi}}`, `{{fakultas}}`, `{{semester}}`, `{{tempat_tanggal_lahir}}`, `{{alamat}}`
-   - Meta surat: `{{nomor_surat}}`, `{{tanggal_surat}}`, `{{tempat_surat}}`
-   - Custom field: `{{field.sk_nomor}}`, `{{field.sk_tanggal}}`
-4. Terbitkan lewat **Cetak Surat → Terbitkan Surat Custom** (`/admin/surat/custom`).
-5. Unduh ulang / batalkan surat lewat **Riwayat Surat** (`/admin/surat/riwayat`).
+---
 
-Template bawaan **BEBAS_AKADEMIK** di-seed otomatis saat aplikasi startup (atau manual: `python scripts/seed_surat_template.py`).
-File PDF custom disimpan di folder privat `storage/surat_custom/` dan hanya bisa diunduh lewat route admin yang terproteksi login.
+## 📝 Master Template Surat
+
+Admin membuat jenis surat baru **tanpa mengubah kode** lewat **Master Template** (`/admin/surat/template`):
+
+1. Isi judul, kop (satu baris = satu baris kop), format nomor, pembuka/isi/penutup, dan penandatangan.
+2. Sisipkan placeholder dengan klik chip:
+   - Data: `{{nama}}`, `{{nim}}`, `{{prodi}}`, `{{fakultas}}`, `{{semester}}`, `{{tempat_tanggal_lahir}}`, `{{alamat}}`, `{{email}}`, `{{no_hp}}`
+   - Meta: `{{nomor_surat}}`, `{{tanggal_surat}}`, `{{tempat_surat}}`, `{{penandatangan_*}}`
+   - Custom field: `{{field.sk_nomor}}` dst.
+3. Unggah **Logo Kampus** (global) dan **Gambar Tanda Tangan** per template (PNG/JPG, maks 2 MB) → otomatis masuk PDF.
+4. Atur akses lewat checkbox: **Tersedia untuk mahasiswa** (muncul di portal) dan **Bisa via bot WhatsApp**.
+5. **Pratinjau PDF asli** tampil di bawah form — identik dengan hasil unduhan — dengan tombol **Layar Penuh**.
+
+**Format nomor** mendukung placeholder: `{seq}` (urut per template per tahun), `{kode}`, `{bulan}` (romawi), `{tahun}`.
+
+Template bawaan di-seed otomatis saat startup (format kop UHO FMIPA):
+| Kode | Surat | Mahasiswa | Bot |
+|---|---|---|---|
+| SKAK | Surat Keterangan Aktif Kuliah | ✅ | ✅ |
+| SIP | Surat Izin Penelitian & Riset | ✅ | ✅ |
+| SKM | Surat Keterangan Mahasiswa | ✅ | ✅ |
+| SAP | Surat Pelayanan Administratif | ✅ | ✅ |
+| BEBAS_AKADEMIK | Surat Keterangan Bebas Akademik | — (field wajib diisi admin) | — |
+
+*Template dengan **custom field wajib** tidak tampil di portal mahasiswa (penerbitan satu-klik tidak punya form) — terbitkan lewat **Surat Terbit → Cetak Surat** atau halaman Terbitkan Surat Custom.*
+
+---
+
+## 🖥️ Peta Menu Web
+
+**Admin:** Dashboard · Data Mahasiswa · Permintaan Perbaikan · Master Template · Surat Terbit · Sesi Chat Bot
+**Mahasiswa:** Beranda (ajukan surat + koreksi data + riwayat) · halaman Layanan Surat & Profil terjangkau dari Beranda
+
+---
+
+## 🧪 Verifikasi
+
+```bash
+docker compose exec web_api python scripts/test_app.py
+```
+Memeriksa: prediksi 2 model NLP, pembuatan PDF dari template (placeholder + escaping), endpoint API utama, dan render halaman login.
