@@ -262,10 +262,6 @@ def _gaya_dokumen():
             "TTD", parent=dasar["Normal"], fontName="Times-Roman",
             fontSize=11.5, alignment=TA_LEFT, textColor=WARNA_HITAM, leading=15,
         ),
-        "stempel": ParagraphStyle(
-            "Stempel", parent=dasar["Normal"], fontName="Times-Italic",
-            fontSize=8.5, textColor=WARNA_HITAM,
-        ),
     }
 
 
@@ -435,10 +431,6 @@ def generate_custom_pdf(
         kolom_ttd.append(Paragraph(f"<b>{escape_teks(konteks['penandatangan_nama'])}</b>", gaya["ttd"]))
     if konteks.get("penandatangan_nip"):
         kolom_ttd.append(Paragraph(f"NIP. {escape_teks(konteks['penandatangan_nip'])}", gaya["ttd"]))
-    kolom_ttd.append(Paragraph(
-        "<i>[Dokumen ini telah disahkan secara digital oleh AutoAkademik-NB System]</i>",
-        gaya["stempel"],
-    ))
 
     tabel_ttd = [[ "", flow ] for flow in kolom_ttd]
     tabel_ttd_layout = Table(tabel_ttd, colWidths=[250, 225])

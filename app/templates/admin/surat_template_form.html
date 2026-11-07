@@ -293,69 +293,17 @@
         </div>
     </div>
 
-    <!-- Kolom kanan: pratinjau -->
+    <!-- Kolom kanan: pratinjau PDF asli -->
     <div class="xl:sticky xl:top-20">
-        <p class="mb-2 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Pratinjau PDF</p>
-        <div class="card overflow-hidden p-4">
-            <div class="mx-auto max-w-[380px] rounded-md border border-neutral-200 bg-white px-7 py-8 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-                <div class="text-center" id="previewKop">
-                    {% for baris in preview.kop_lines %}
-                    {% if loop.index == 2 %}
-                    <p class="text-[12.5px] font-bold uppercase leading-5 text-neutral-950">{{ baris }}</p>
-                    {% elif loop.index == 3 %}
-                    <p class="text-[10px] font-semibold uppercase leading-4 text-neutral-700">{{ baris }}</p>
-                    {% else %}
-                    <p class="text-[9.5px] leading-4 text-neutral-500">{{ baris }}</p>
-                    {% endif %}
-                    {% endfor %}
-                </div>
-                <div class="mt-2 border-t-2 border-neutral-950"></div>
-
-                <p id="previewJudul" class="mt-5 text-center text-[11.5px] font-bold uppercase leading-4 text-neutral-950 underline underline-offset-2">
-                    {{ preview.judul or 'JUDUL SURAT' }}
-                </p>
-                <p id="previewNomor" class="mt-1 text-center text-[9px] text-neutral-600">Nomor: {{ preview.nomor }}</p>
-
-                <div class="mt-4 space-y-2.5 text-justify text-[9px] leading-[1.65] text-neutral-700">
-                    {% if preview.pembuka_html %}
-                    <p>{{ preview.pembuka_html|safe }}</p>
-                    {% endif %}
-
-                    {% if preview.tampilkan_tabel_mahasiswa %}
-                    <table class="w-full text-[9px]">
-                        <tbody>
-                            <tr><td class="w-[38%] py-0.5">Nama Lengkap</td><td class="w-2">:</td><td class="font-semibold">Andi Pratama</td></tr>
-                            <tr><td class="py-0.5">NIM</td><td>:</td><td>210101001</td></tr>
-                            <tr><td class="py-0.5">Tempat, Tgl Lahir</td><td>:</td><td>Makassar, 15 Mei 2002</td></tr>
-                            <tr><td class="py-0.5">Program Studi</td><td>:</td><td>Teknik Informatika</td></tr>
-                            <tr><td class="py-0.5">Fakultas</td><td>:</td><td>Fakultas Teknik</td></tr>
-                            <tr><td class="py-0.5">Semester</td><td>:</td><td>Semester 7</td></tr>
-                        </tbody>
-                    </table>
-                    {% endif %}
-
-                    {% if preview.isi_html %}
-                    <p id="previewIsi">{{ preview.isi_html|safe }}</p>
-                    {% endif %}
-
-                    {% if preview.penutup_html %}
-                    <p>{{ preview.penutup_html|safe }}</p>
-                    {% endif %}
-                </div>
-
-                <div class="mt-8 flex justify-end">
-                    <div class="w-[58%] text-left text-[9px] leading-[1.75] text-neutral-700">
-                        {% if preview.tempat_tanggal %}<p>{{ preview.tempat_tanggal }}</p>{% endif %}
-                        {% if preview.penandatangan_atas_nama %}<p>{{ preview.penandatangan_atas_nama }}</p>{% endif %}
-                        {% if preview.penandatangan_jabatan %}<p id="previewJabatan">{{ preview.penandatangan_jabatan }}</p>{% endif %}
-                        <div class="h-10"></div>
-                        {% if preview.penandatangan_nama %}<p id="previewNama" class="font-bold underline underline-offset-2">{{ preview.penandatangan_nama }}</p>{% endif %}
-                        {% if preview.penandatangan_nip %}<p>NIP. {{ preview.penandatangan_nip }}</p>{% endif %}
-                    </div>
-                </div>
-
-                <p class="mt-6 text-center text-[7.5px] italic text-green-700">[Dokumen ini telah disahkan secara digital oleh AutoAkademik-NB System]</p>
-            </div>
+        <div class="mb-2 flex items-center justify-between px-1">
+            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Pratinjau PDF (sama dengan hasil unduhan)</p>
+            <button type="button" onclick="pratinjauLayarPenuh()" class="btn-secondary h-8 px-2.5 text-[11px]">
+                <span class="material-symbols-outlined text-[15px]">fullscreen</span>
+                Layar Penuh
+            </button>
+        </div>
+        <div id="previewContainer" class="card overflow-hidden bg-neutral-100">
+            <iframe id="previewPdf" class="h-[840px] w-full" title="Pratinjau PDF surat"></iframe>
         </div>
     </div>
 </form>
@@ -420,47 +368,42 @@
         });
     });
 
-    // Pratinjau sederhana: judul, nomor, kop, isi, penandatangan.
+    // Pratinjau PDF asli: kirim isi form ke server, render hasil PDF di iframe.
+    let blobUrlAktif = null;
+    let timerPratinjau = null;
+
     function perbaruiPratinjau() {
-        const judul = document.getElementById('inputJudul').value.trim();
-        const nomor = document.getElementById('inputNomor').value.trim();
-        const kop = document.getElementById('inputKop').value;
-        const isi = document.getElementById('inputIsi').value;
-        const nama = document.getElementById('inputPenandatangan').value.trim();
-        const jabatan = document.getElementById('inputJabatan').value.trim();
-
-        document.getElementById('previewJudul').textContent = judul || 'JUDUL SURAT';
-        document.getElementById('previewNomor').textContent = 'Nomor: ' + (nomor
-            ? nomor.replace('{seq}', '001').replace('{tahun}', new Date().getFullYear()).replace('{kode}', 'KODE')
-            : '-');
-
-        const barisKop = kop.split(/\r?\n/).map(function (baris) { return baris.trim(); }).filter(Boolean);
-        document.getElementById('previewKop').innerHTML = barisKop.map(function (baris, indeks) {
-            const kelas = indeks === 1
-                ? 'text-[12.5px] font-bold uppercase leading-5 text-neutral-950'
-                : (indeks === 2
-                    ? 'text-[10px] font-semibold uppercase leading-4 text-neutral-700'
-                    : 'text-[9.5px] leading-4 text-neutral-500');
-            const aman = baris.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            return '<p class="' + kelas + '">' + aman + '</p>';
-        }).join('');
-
-        const elemenIsi = document.getElementById('previewIsi');
-        if (elemenIsi) {
-            elemenIsi.innerHTML = isi
-                ? isi.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>')
-                : '';
-        }
-
-        const elNama = document.getElementById('previewNama');
-        const elJabatan = document.getElementById('previewJabatan');
-        if (elNama) elNama.textContent = nama;
-        if (elJabatan) elJabatan.textContent = jabatan;
+        const formData = new FormData(document.getElementById('templateForm'));
+        fetch('/admin/surat/template/preview', { method: 'POST', body: formData })
+            .then(function (resp) {
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                return resp.blob();
+            })
+            .then(function (blob) {
+                if (blobUrlAktif) URL.revokeObjectURL(blobUrlAktif);
+                blobUrlAktif = URL.createObjectURL(blob);
+                document.getElementById('previewPdf').src = blobUrlAktif;
+            })
+            .catch(function (e) { console.warn('Pratinjau gagal:', e); });
     }
 
-    ['inputJudul', 'inputNomor', 'inputKop', 'inputIsi', 'inputPenandatangan', 'inputJabatan'].forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', perbaruiPratinjau);
-    });
+    function perbaruiPratinjauDebounce() {
+        clearTimeout(timerPratinjau);
+        timerPratinjau = setTimeout(perbaruiPratinjau, 600);
+    }
+
+    function pratinjauLayarPenuh() {
+        const el = document.getElementById('previewContainer');
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+
+    // Semua input pada form memicu pratinjau ulang (debounce)
+    document.getElementById('templateForm').addEventListener('input', perbaruiPratinjauDebounce);
+    document.getElementById('templateForm').addEventListener('change', perbaruiPratinjauDebounce);
+
+    // Pratinjau pertama saat halaman dibuka
+    document.addEventListener('DOMContentLoaded', perbaruiPratinjau);
+    if (document.readyState !== 'loading') perbaruiPratinjau();
 </script>
 {% endblock %}

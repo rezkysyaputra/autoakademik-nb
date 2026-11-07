@@ -10,6 +10,7 @@ import csv
 import io
 import os
 import re
+from types import SimpleNamespace
 from datetime import date, datetime, timedelta
 from typing import List, Optional
 from urllib.parse import quote_plus
@@ -145,77 +146,75 @@ def _daftar_template_editor(db: Session) -> list[SuratTemplate]:
     return templates_db
 
 
-def _preview_template(values: dict, fields: Optional[list[dict]] = None) -> dict:
-    """Bangun data pratinjau HTML untuk editor template surat."""
-    fields = fields or []
-    contoh_mahasiswa = {
-        "nim": "210101001",
-        "nama": "Andi Pratama",
-        "prodi": "Teknik Informatika",
-        "fakultas": "Fakultas Teknik",
-        "semester": "7",
-        "tempat_lahir": "Makassar",
-        "tanggal_lahir": date(2002, 5, 15),
-        "alamat": "Jl. Perintis Kemerdekaan KM 10",
-        "email": "andi@student.ac.id",
-        "no_hp": "6281234567890",
-    }
-    template_untuk_konteks = {
-        "judul": values.get("judul", ""),
-        "tempat_surat": values.get("tempat_surat", ""),
-        "penandatangan_nama": values.get("penandatangan_nama", ""),
-        "penandatangan_nip": values.get("penandatangan_nip", ""),
-        "penandatangan_pangkat_gol": values.get("penandatangan_pangkat_gol", ""),
-        "penandatangan_jabatan": values.get("penandatangan_jabatan", ""),
-        "penandatangan_atas_nama": values.get("penandatangan_atas_nama", ""),
-        "custom_fields": fields,
-    }
+@router.post("/surat/template/preview")
+async def pratinjau_template_pdf(request: Request, db: Session = Depends(get_db)):
+    """Pratinjau PDF asli dari isi form editor template.
 
-    kode = (values.get("kode") or "TEMPLATE").strip().upper()
-    format_nomor = values.get("format_nomor") or "B/{seq}/{kode}/UN.AUTO/{tahun}"
+    Menerima form (POST) lalu merender PDF dengan data contoh — hasilnya
+    identik dengan surat yang diterbitkan: kop + logo, garis ganda, font
+    Times, dan gambar tanda tangan template (kalau sudah diunggah)."""
+    require_admin(request, db)
+    form = await request.form()
+    teks = lambda k: (form.get(k) or "").strip()
+
+    template_id = teks("template_id")
+    tanda_tangan_path = None
+    if template_id.isdigit():
+        tersimpan = db.query(SuratTemplate).filter(SuratTemplate.id == int(template_id)).first()
+        if tersimpan and tersimpan.tanda_tangan_path and os.path.exists(tersimpan.tanda_tangan_path):
+            tanda_tangan_path = tersimpan.tanda_tangan_path
+
+    template_uji = SimpleNamespace(
+        kode=teks("kode") or "TEMPLATE",
+        judul=teks("judul") or "JUDUL SURAT",
+        kop_baris=parse_kop_baris(teks("kop_baris")),
+        format_nomor=teks("format_nomor"),
+        tempat_surat=teks("tempat_surat"),
+        pembuka=teks("pembuka"),
+        isi_template=teks("isi_template"),
+        penutup=teks("penutup"),
+        penandatangan_nama=teks("penandatangan_nama"),
+        penandatangan_nip=teks("penandatangan_nip"),
+        penandatangan_pangkat_gol=teks("penandatangan_pangkat_gol"),
+        penandatangan_jabatan=teks("penandatangan_jabatan"),
+        penandatangan_atas_nama=teks("penandatangan_atas_nama"),
+        tampilkan_tabel_mahasiswa=bool(form.get("tampilkan_tabel_mahasiswa")),
+        custom_fields=[],
+        tanda_tangan_path=tanda_tangan_path,
+    )
+
+    kode = template_uji.kode.upper()
+    format_nomor = template_uji.format_nomor or "B/{seq}/{kode}/UN.AUTO/{tahun}"
+    tanggal = date.today()
+    bulan_romawi = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][tanggal.month - 1]
     nomor = (
         str(format_nomor)
         .replace("{seq}", "001")
-        .replace("{tahun}", str(date.today().year))
+        .replace("{tahun}", str(tanggal.year))
         .replace("{kode}", kode)
+        .replace("{bulan}", bulan_romawi)
     )
 
-    nilai_custom = {}
-    for field in fields:
-        key = str(field.get("key") or "").strip()
-        if key:
-            nilai_custom[key] = f"[{field.get('label') or key}]"
-
-    konteks = build_context(
-        contoh_mahasiswa,
-        template_untuk_konteks,
-        nomor,
-        date.today(),
-        nilai_custom,
-    )
-    tempat_tanggal = ", ".join(
-        bagian
-        for bagian in (
-            values.get("tempat_surat", ""),
-            format_tanggal_indonesia(date.today()),
-        )
-        if bagian
-    )
-
-    return {
-        "kop_lines": parse_kop_baris(values.get("kop_baris", "")),
-        "judul": values.get("judul", ""),
-        "nomor": nomor,
-        "pembuka_html": render_placeholder(values.get("pembuka", ""), konteks),
-        "isi_html": render_placeholder(values.get("isi_template", ""), konteks),
-        "penutup_html": render_placeholder(values.get("penutup", ""), konteks),
-        "tempat_tanggal": tempat_tanggal,
-        "penandatangan_atas_nama": values.get("penandatangan_atas_nama", ""),
-        "penandatangan_jabatan": values.get("penandatangan_jabatan", ""),
-        "penandatangan_nama": values.get("penandatangan_nama", ""),
-        "penandatangan_nip": values.get("penandatangan_nip", ""),
-        "tampilkan_tabel_mahasiswa": values.get("tampilkan_tabel_mahasiswa", True),
+    contoh_mahasiswa = {
+        "nim": "F1A122025",
+        "nama": "Rizky Andryani",
+        "prodi": "Matematika",
+        "fakultas": "Fakultas Matematika dan Ilmu Pengetahuan Alam",
+        "semester": "7",
+        "tempat_lahir": "Kendari",
+        "tanggal_lahir": date(2003, 11, 27),
+        "alamat": "Jl. H.E.A Mokodompit No. 12, Kendari",
+        "email": "rizky.andryani@student.uho.ac.id",
+        "no_hp": "628510000000001",
     }
+
+    from app.surat_service import generate_custom_pdf
+
+    nama_file, path_file = generate_custom_pdf(
+        template_uji, contoh_mahasiswa,
+        custom_fields={}, nomor_surat=nomor, tanggal_surat=tanggal,
+    )
+    return FileResponse(path_file, media_type="application/pdf", filename="pratinjau-surat.pdf")
 
 
 def _render_form_template(
@@ -238,7 +237,6 @@ def _render_form_template(
             "template_id": template_id,
             "error": error,
             "template_list": _daftar_template_editor(db) if db else [],
-            "preview": _preview_template(values, fields),
         },
     )
 
