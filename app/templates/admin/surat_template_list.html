@@ -94,11 +94,17 @@
                 Terbitkan
             </a>
             <a href="/admin/surat/template/new?clone={{ template.id }}" class="btn-ghost h-9 px-2 text-[12px]" title="Duplikat template">
-                <span class="material-symbols-outlined text-[17px]">content_copy</span>
+                <span class="material-symbols-outlined text-[19px]">content_copy</span>
             </a>
             <form action="/admin/surat/template/{{ template.id }}/toggle" method="POST" class="ml-auto">
-                <button type="submit" class="btn-ghost h-9 px-2 text-[12px]" title="{{ 'Nonaktifkan' if template.aktif else 'Aktifkan' }}">
-                    <span class="material-symbols-outlined text-[17px]">{{ 'toggle_on' if template.aktif else 'toggle_off' }}</span>
+                <button type="submit"
+                    class="flex h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-semibold transition-colors
+                    {% if template.aktif %}border-green-200 bg-green-50 text-green-700 hover:bg-green-100{% else %}border-neutral-200 bg-neutral-50 text-neutral-500 hover:bg-neutral-100{% endif %}"
+                    title="{{ 'Nonaktifkan template' if template.aktif else 'Aktifkan template' }}">
+                    <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors {% if template.aktif %}bg-green-500{% else %}bg-neutral-300{% endif %}">
+                        <span class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all {% if template.aktif %}left-[18px]{% else %}left-0.5{% endif %}"></span>
+                    </span>
+                    {{ 'Aktif' if template.aktif else 'Nonaktif' }}
                 </button>
             </form>
         </div>
