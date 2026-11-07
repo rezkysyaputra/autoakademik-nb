@@ -1,129 +1,127 @@
 {% extends "base.html" %}
 
-{% block title %}Profil Mahasiswa | AutoAkademik-NB{% endblock %}
+{% block title %}Profil | AutoAkademik-NB{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-8">
-    
-    <!-- Header -->
-    <div>
-        <h1 class="text-2xl font-bold text-on-surface tracking-tight flex items-center space-x-3">
-            <span class="material-symbols-outlined text-primary text-[28px]">person</span>
-            <span>Profil Identitas Mahasiswa</span>
-        </h1>
-        <p class="text-on-surface-variant text-xs mt-1 opacity-80">Rincian data akademik terdaftar dan pengelolaan kata sandi akun.</p>
-    </div>
+<!-- Header -->
+<div class="mb-6">
+    <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Profil Saya</h1>
+    <p class="mt-1 text-[13.5px] text-neutral-500">Rincian data akademik dan pengelolaan kata sandi akun.</p>
+</div>
 
-    {% if success %}
-    <div class="p-4 rounded-lg bg-secondary-container/20 border border-secondary-container/40 text-secondary text-xs flex items-center space-x-3">
-        <span class="material-symbols-outlined text-[20px]">check_circle</span>
-        <span>{{ success }}</span>
-    </div>
-    {% endif %}
+{% if success %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-800">
+    <span class="material-symbols-outlined text-[19px]">check_circle</span>
+    <span>{{ success }}</span>
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
 
-    {% if error %}
-    <div class="p-4 rounded-lg bg-error-container/30 border border-error-container text-error text-xs flex items-center space-x-3">
-        <span class="material-symbols-outlined text-[20px]">warning</span>
-        <span>{{ error }}</span>
-    </div>
-    {% endif %}
-
-    <!-- Identity Details Card -->
-    <div class="glass-card rounded-xl p-8 space-y-6">
-        <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/30 pb-3 flex items-center space-x-2">
-            <span class="material-symbols-outlined text-primary text-[20px]">badge</span>
-            <span>Data Diri Akademik</span>
-        </h2>
-
-        {% if mahasiswa %}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">NIM</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 font-mono font-bold text-primary">
-                    {{ mahasiswa.nim }}
-                </div>
+<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+    <!-- Identitas -->
+    <div class="card p-5 lg:col-span-2">
+        <div class="flex items-center gap-3 border-b border-neutral-100 pb-4">
+            <span class="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-950 text-[15px] font-semibold text-white">
+                {{ (mahasiswa.nama if mahasiswa else user.username)[:1]|upper }}
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-[15px] font-semibold text-neutral-950">{{ mahasiswa.nama if mahasiswa else user.username }}</p>
+                <p class="mt-0.5 font-mono text-[11.5px] text-neutral-400">{{ mahasiswa.nim if mahasiswa else (user.nim or '-') }}</p>
             </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Nama Lengkap</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 font-bold text-on-surface">
-                    {{ mahasiswa.nama }}
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Program Studi &amp; Fakultas</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 text-on-surface">
-                    {{ mahasiswa.program_studi.nama_prodi if mahasiswa.program_studi else '-' }} ({{ mahasiswa.program_studi.fakultas if mahasiswa.program_studi else '-' }})
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Semester</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 text-on-surface">
-                    Semester {{ mahasiswa.semester }}
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Tempat, Tanggal Lahir</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 text-on-surface">
-                    {{ mahasiswa.tempat_lahir or '-' }}, {{ mahasiswa.tanggal_lahir or '-' }}
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp Bot ID</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 font-mono text-secondary font-bold">
-                    {{ mahasiswa.no_hp }} ({{ mahasiswa.wa_id or '-' }})
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Email</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 text-on-surface">
-                    {{ mahasiswa.email or '-' }}
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Alamat Domisili</label>
-                <div class="p-3 bg-[#161616] rounded-lg border border-outline-variant/40 text-on-surface">
-                    {{ mahasiswa.alamat or '-' }}
-                </div>
-            </div>
+            {% if mahasiswa and mahasiswa.status_mahasiswa %}
+            <span class="badge badge-green">Aktif</span>
+            {% else %}
+            <span class="badge badge-gray">Nonaktif</span>
+            {% endif %}
         </div>
-        {% else %}
-        <div class="text-on-surface-variant text-xs opacity-70">Data profil mahasiswa belum dikaitkan dengan akun ini.</div>
-        {% endif %}
+
+        <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-[12.5px] sm:grid-cols-2">
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">NIM</dt>
+                <dd class="font-mono text-neutral-900">{{ mahasiswa.nim if mahasiswa else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Nama Lengkap</dt>
+                <dd class="text-right font-medium text-neutral-900">{{ mahasiswa.nama if mahasiswa else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Program Studi</dt>
+                <dd class="text-right text-neutral-900">{{ mahasiswa.program_studi.nama_prodi if mahasiswa and mahasiswa.program_studi else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Fakultas</dt>
+                <dd class="text-right text-neutral-900">{{ mahasiswa.program_studi.fakultas if mahasiswa and mahasiswa.program_studi else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Semester</dt>
+                <dd class="text-neutral-900">{{ mahasiswa.semester or '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Tempat, Tgl Lahir</dt>
+                <dd class="text-right text-neutral-900">
+                    {% if mahasiswa %}{{ mahasiswa.tempat_lahir or '-' }}{% if mahasiswa.tanggal_lahir %}, {{ mahasiswa.tanggal_lahir.strftime('%d %b %Y') }}{% endif %}{% else %}-{% endif %}
+                </dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">Email</dt>
+                <dd class="text-right text-neutral-900">{{ mahasiswa.email if mahasiswa and mahasiswa.email else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5">
+                <dt class="text-neutral-500">No. WhatsApp</dt>
+                <dd class="font-mono text-neutral-900">{{ mahasiswa.no_hp if mahasiswa else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5 sm:col-span-2">
+                <dt class="text-neutral-500">Alamat</dt>
+                <dd class="text-right text-neutral-900">{{ mahasiswa.alamat if mahasiswa and mahasiswa.alamat else '-' }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 sm:col-span-2">
+                <dt class="text-neutral-500">WA ID</dt>
+                <dd class="break-all text-right font-mono text-[11px] text-neutral-500">{{ mahasiswa.wa_id if mahasiswa and mahasiswa.wa_id else '-' }}</dd>
+            </div>
+        </dl>
+
+        <div class="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3">
+            <p class="flex items-start gap-2 text-[11.5px] leading-5 text-neutral-500">
+                <span class="material-symbols-outlined text-[16px] text-neutral-400">info</span>
+                <span>Data akademik tidak dapat diubah sendiri. Gunakan <a href="/mahasiswa/dashboard" class="font-medium text-neutral-900 underline underline-offset-2">Ajukan Koreksi Data</a> di beranda bila ada kekeliruan.</span>
+            </p>
+        </div>
     </div>
 
-    <!-- Password Management Card -->
-    <div class="glass-card rounded-xl p-8">
-        <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/30 pb-3 mb-6 flex items-center space-x-2">
-            <span class="material-symbols-outlined text-primary text-[20px]">lock_reset</span>
-            <span>Ubah Kata Sandi (Password)</span>
-        </h2>
-
-        <form action="/mahasiswa/profile/change-password" method="POST" class="max-w-md space-y-4 text-xs">
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Password Lama</label>
-                <input type="password" name="old_password" required placeholder="Masukkan password lama"
-                    class="w-full px-4 py-3 bg-[#161616] border border-outline-variant/60 rounded-lg text-on-surface text-xs focus:outline-none focus:border-primary">
+    <!-- Akun -->
+    <div class="space-y-4">
+        <div class="card p-5">
+            <h2 class="text-[14px] font-semibold text-neutral-950">Akun Login</h2>
+            <dl class="mt-3 space-y-2.5 text-[12px]">
+                <div class="flex items-center justify-between gap-3">
+                    <dt class="text-neutral-500">Username</dt>
+                    <dd class="font-mono text-neutral-900">{{ user.username }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <dt class="text-neutral-500">Peran</dt>
+                    <dd><span class="badge badge-blue">Mahasiswa</span></dd>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <dt class="text-neutral-500">Dibuat</dt>
+                    <dd class="text-neutral-700">{{ user.created_at.strftime('%d %b %Y') if user.created_at else '-' }}</dd>
+                </div>
+            </dl>
+            <div class="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3">
+                <p class="flex items-start gap-2 text-[11.5px] leading-5 text-neutral-500">
+                    <span class="material-symbols-outlined text-[16px] text-neutral-400">lock</span>
+                    <span>Ganti password hanya dapat dilakukan oleh Admin Akademik melalui halaman Kelola Akun.</span>
+                </p>
             </div>
-
-            <div>
-                <label class="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Password Baru</label>
-                <input type="password" name="new_password" minlength="6" required placeholder="Minimal 6 karakter"
-                    class="w-full px-4 py-3 bg-[#161616] border border-outline-variant/60 rounded-lg text-on-surface text-xs focus:outline-none focus:border-primary">
-            </div>
-
-            <button type="submit" class="bg-primary-container hover:bg-primary-container/90 text-white font-semibold text-xs px-6 py-3 rounded-lg shadow-lg shadow-primary-container/20 flex items-center space-x-2 transition-all">
-                <span class="material-symbols-outlined text-[18px]">save</span>
-                <span>Simpan Password Baru</span>
-            </button>
-        </form>
+            <a href="/logout" class="btn-secondary mt-4 h-9 w-full text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">logout</span>
+                Keluar
+            </a>
+        </div>
     </div>
-
 </div>
 {% endblock %}

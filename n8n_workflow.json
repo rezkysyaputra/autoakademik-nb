@@ -11,7 +11,10 @@
       "name": "WAHA Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [100, 300]
+      "position": [
+        100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -37,7 +40,10 @@
       "name": "Extract Message Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 1,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
@@ -54,7 +60,10 @@
       "name": "Is Outgoing Message?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [480, 300]
+      "position": [
+        480,
+        300
+      ]
     },
     {
       "parameters": {
@@ -78,7 +87,10 @@
       "name": "Get Session State via API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [680, 300]
+      "position": [
+        680,
+        300
+      ]
     },
     {
       "parameters": {
@@ -95,7 +107,10 @@
       "name": "Is State Validasi Data?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
@@ -115,7 +130,10 @@
       "name": "Call FastAPI Model 1",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [1080, 180]
+      "position": [
+        1080,
+        180
+      ]
     },
     {
       "parameters": {
@@ -132,7 +150,10 @@
       "name": "Is Intent Unknown?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [1280, 180]
+      "position": [
+        1280,
+        180
+      ]
     },
     {
       "parameters": {
@@ -156,7 +177,10 @@
       "name": "Send Reply (Sapaan)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [1480, 180]
+      "position": [
+        1480,
+        180
+      ]
     },
     {
       "parameters": {
@@ -176,7 +200,10 @@
       "name": "Call FastAPI Model 2",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [1080, 450]
+      "position": [
+        1080,
+        450
+      ]
     },
     {
       "parameters": {
@@ -193,7 +220,10 @@
       "name": "Is Intent Konfirmasi?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [1280, 450]
+      "position": [
+        1280,
+        450
+      ]
     },
     {
       "parameters": {
@@ -213,7 +243,10 @@
       "name": "Generate & Send PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [1480, 380]
+      "position": [
+        1480,
+        380
+      ]
     },
     {
       "parameters": {
@@ -237,47 +270,132 @@
       "name": "Record Perbaikan Data via API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [1480, 550]
+      "position": [
+        1480,
+        550
+      ]
     }
   ],
   "connections": {
     "WAHA Webhook Trigger": {
-      "main": [[{ "node": "Extract Message Data", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Extract Message Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Extract Message Data": {
-      "main": [[{ "node": "Is Outgoing Message?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Is Outgoing Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is Outgoing Message?": {
       "main": [
         [],
-        [{ "node": "Get Session State via API", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Get Session State via API",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Get Session State via API": {
-      "main": [[{ "node": "Is State Validasi Data?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Is State Validasi Data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is State Validasi Data?": {
       "main": [
-        [{ "node": "Call FastAPI Model 2", "type": "main", "index": 0 }],
-        [{ "node": "Call FastAPI Model 1", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Call FastAPI Model 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call FastAPI Model 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Call FastAPI Model 1": {
-      "main": [[{ "node": "Is Intent Unknown?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Is Intent Unknown?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is Intent Unknown?": {
       "main": [
-        [],
-        [{ "node": "Send Reply (Sapaan)", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Send Reply (Sapaan)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Reply (Sapaan)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Call FastAPI Model 2": {
-      "main": [[{ "node": "Is Intent Konfirmasi?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Is Intent Konfirmasi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is Intent Konfirmasi?": {
       "main": [
-        [{ "node": "Generate & Send PDF", "type": "main", "index": 0 }],
-        [{ "node": "Record Perbaikan Data via API", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate & Send PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Perbaikan Data via API",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

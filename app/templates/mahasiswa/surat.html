@@ -3,191 +3,149 @@
 {% block title %}Layanan Surat | AutoAkademik-NB{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-
-    <!-- Section Header -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <h2 class="font-headline-lg text-on-background">Layanan Surat Akademik Kemahasiswaan</h2>
-            <p class="text-on-surface-variant font-body-lg">Penerbitan dokumen resmi administrasi akademik secara instan melalui Web Portal &amp; WhatsApp Bot.</p>
-        </div>
-    </div>
-
-    {% if success %}
-    <div class="p-4 rounded-lg bg-secondary-container/20 border border-secondary-container/40 text-secondary font-body-sm flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <span class="material-symbols-outlined text-[24px]">check_circle</span>
-            <div>
-                <span class="font-bold block">{{ success }}</span>
-                {% if pdf_url %}
-                <span class="text-xs opacity-90">File PDF: {{ pdf_name }}</span>
-                {% endif %}
-            </div>
-        </div>
-        {% if pdf_url %}
-        <a href="{{ pdf_url }}" target="_blank" download class="px-4 py-2 bg-secondary text-on-secondary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-md">
-            <span class="material-symbols-outlined text-sm">download</span>
-            <span>Unduh Document PDF</span>
-        </a>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    {% if error %}
-    <div class="p-4 rounded-lg bg-error-container/30 border border-error-container text-error font-body-sm flex items-center gap-3">
-        <span class="material-symbols-outlined text-[20px]">warning</span>
-        <span>{{ error }}</span>
-    </div>
-    {% endif %}
-
-    <!-- Student Identity Summary Banner -->
-    {% if mahasiswa %}
-    <div class="glass-card rounded-xl p-6 border-l-4 border-primary flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold">
-                <span class="material-symbols-outlined">badge</span>
-            </div>
-            <div>
-                <h3 class="font-title-md text-on-surface">{{ mahasiswa.nama }}</h3>
-                <p class="font-body-sm text-on-surface-variant font-mono">
-                    NIM: {{ mahasiswa.nim }} &bull; {{ mahasiswa.program_studi.nama_prodi if mahasiswa.program_studi else '-' }} (Semester {{ mahasiswa.semester }})
-                </p>
-            </div>
-        </div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 bg-secondary/10 text-secondary border border-secondary/20 rounded-full font-label-caps text-xs">
-            <span class="material-symbols-outlined text-xs">verified</span>
-            <span>Data Terverifikasi</span>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Available Surat Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <!-- Surat 1: Aktif Kuliah -->
-        <div class="glass-card rounded-xl p-6 hover:border-secondary/50 transition-all group flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-start mb-4">
-                    <span class="p-3 bg-secondary/10 text-secondary rounded-xl">
-                        <span class="material-symbols-outlined text-2xl">description</span>
-                    </span>
-                    <span class="bg-secondary/10 text-secondary font-label-caps px-3 py-1 rounded-full border border-secondary/20 text-xs font-bold">
-                        OPSI 1
-                    </span>
-                </div>
-                <h3 class="font-headline-lg-mobile text-on-surface mb-2 font-bold">Surat Keterangan Aktif Kuliah</h3>
-                <p class="font-body-sm text-on-surface-variant mb-6">
-                    Surat resmi keterangan mahasiswa terdaftar dan aktif melakukan perkuliahan semester berjalan. Dipergunakan untuk pengajuan BPJS, tunjangan gaji orang tua, maupun keperluan beasiswa.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 border-t border-outline-variant/30 pt-4">
-                <form action="/mahasiswa/surat/generate" method="POST" class="inline-block flex-1">
-                    <input type="hidden" name="jenis_surat" value="1">
-                    <button type="submit" class="w-full py-2.5 bg-primary text-on-primary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
-                        <span class="material-symbols-outlined text-sm">print</span>
-                        <span>Cetak PDF Langsung</span>
-                    </button>
-                </form>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20aktif%20kuliah" target="_blank" class="py-2.5 px-4 bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] font-bold font-label-caps rounded-lg transition-all inline-flex items-center gap-2 border border-[#25D366]/30">
-                    <i class="fab fa-whatsapp"></i>
-                    <span>Bot WA</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- Surat 2: Izin Penelitian -->
-        <div class="glass-card rounded-xl p-6 hover:border-primary/50 transition-all group flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-start mb-4">
-                    <span class="p-3 bg-primary/10 text-primary rounded-xl">
-                        <span class="material-symbols-outlined text-2xl">science</span>
-                    </span>
-                    <span class="bg-primary/10 text-primary font-label-caps px-3 py-1 rounded-full border border-primary/20 text-xs font-bold">
-                        OPSI 2
-                    </span>
-                </div>
-                <h3 class="font-headline-lg-mobile text-on-surface mb-2 font-bold">Surat Izin Penelitian &amp; Riset</h3>
-                <p class="font-body-sm text-on-surface-variant mb-6">
-                    Surat izin pengambilan data lapangan, wawancara, observasi, dan pengujian laboratorium di instansi / perusahaan luar untuk keperluan Tugas Akhir / Skripsi.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 border-t border-outline-variant/30 pt-4">
-                <form action="/mahasiswa/surat/generate" method="POST" class="inline-block flex-1">
-                    <input type="hidden" name="jenis_surat" value="2">
-                    <button type="submit" class="w-full py-2.5 bg-primary text-on-primary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
-                        <span class="material-symbols-outlined text-sm">print</span>
-                        <span>Cetak PDF Langsung</span>
-                    </button>
-                </form>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20izin%20penelitian" target="_blank" class="py-2.5 px-4 bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] font-bold font-label-caps rounded-lg transition-all inline-flex items-center gap-2 border border-[#25D366]/30">
-                    <i class="fab fa-whatsapp"></i>
-                    <span>Bot WA</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- Surat 3: Keterangan Mahasiswa -->
-        <div class="glass-card rounded-xl p-6 hover:border-primary/50 transition-all group flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-start mb-4">
-                    <span class="p-3 bg-primary/10 text-primary rounded-xl">
-                        <span class="material-symbols-outlined text-2xl">badge</span>
-                    </span>
-                    <span class="bg-primary/10 text-primary font-label-caps px-3 py-1 rounded-full border border-primary/20 text-xs font-bold">
-                        OPSI 3
-                    </span>
-                </div>
-                <h3 class="font-headline-lg-mobile text-on-surface mb-2 font-bold">Surat Keterangan Mahasiswa</h3>
-                <p class="font-body-sm text-on-surface-variant mb-6">
-                    Surat rujukan resmi yang menyatakan kelakuan baik dan status mahasiswa aktif terdaftar di pangkalan data pendidikan tinggi.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 border-t border-outline-variant/30 pt-4">
-                <form action="/mahasiswa/surat/generate" method="POST" class="inline-block flex-1">
-                    <input type="hidden" name="jenis_surat" value="3">
-                    <button type="submit" class="w-full py-2.5 bg-primary text-on-primary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
-                        <span class="material-symbols-outlined text-sm">print</span>
-                        <span>Cetak PDF Langsung</span>
-                    </button>
-                </form>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20keterangan%20mahasiswa" target="_blank" class="py-2.5 px-4 bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] font-bold font-label-caps rounded-lg transition-all inline-flex items-center gap-2 border border-[#25D366]/30">
-                    <i class="fab fa-whatsapp"></i>
-                    <span>Bot WA</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- Surat 4: Pelayanan Administratif -->
-        <div class="glass-card rounded-xl p-6 hover:border-tertiary/50 transition-all group flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-start mb-4">
-                    <span class="p-3 bg-tertiary/10 text-tertiary rounded-xl">
-                        <span class="material-symbols-outlined text-2xl">folder_managed</span>
-                    </span>
-                    <span class="bg-tertiary/10 text-tertiary font-label-caps px-3 py-1 rounded-full border border-tertiary/20 text-xs font-bold">
-                        OPSI 4
-                    </span>
-                </div>
-                <h3 class="font-headline-lg-mobile text-on-surface mb-2 font-bold">Pelayanan Administratif Kemahasiswaan</h3>
-                <p class="font-body-sm text-on-surface-variant mb-6">
-                    Dokumen pengurusan pelayanan administratif kemahasiswaan terintegrasi untuk pendataan ulang, permohonan rekomendasi, dan pengantar dinas.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 border-t border-outline-variant/30 pt-4">
-                <form action="/mahasiswa/surat/generate" method="POST" class="inline-block flex-1">
-                    <input type="hidden" name="jenis_surat" value="4">
-                    <button type="submit" class="w-full py-2.5 bg-primary text-on-primary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
-                        <span class="material-symbols-outlined text-sm">print</span>
-                        <span>Cetak PDF Langsung</span>
-                    </button>
-                </form>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20pelayanan%20administratif" target="_blank" class="py-2.5 px-4 bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] font-bold font-label-caps rounded-lg transition-all inline-flex items-center gap-2 border border-[#25D366]/30">
-                    <i class="fab fa-whatsapp"></i>
-                    <span>Bot WA</span>
-                </a>
-            </div>
-        </div>
-
-    </div>
+<!-- Header -->
+<div class="mb-6">
+    <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Layanan Surat</h1>
+    <p class="mt-1 text-[13.5px] text-neutral-500">Terbitkan dokumen akademik resmi secara instan, tanpa antre.</p>
 </div>
+
+{% if success %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+    <div class="flex items-center gap-2.5 text-[13px] text-green-800">
+        <span class="material-symbols-outlined text-[19px]">check_circle</span>
+        <span>{{ success }}</span>
+    </div>
+    {% if request.query_params.get('issued') %}
+    <a href="/mahasiswa/surat/download/{{ request.query_params.get('issued') }}" class="btn-primary h-9 text-[12px]">
+        <span class="material-symbols-outlined text-[16px]">download</span>
+        Unduh PDF
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if not mahasiswa %}
+<div class="card flex flex-col items-center justify-center px-5 py-16 text-center">
+    <span class="material-symbols-outlined text-[38px] text-neutral-300">person_off</span>
+    <p class="mt-3 text-[14px] font-medium text-neutral-800">Data mahasiswa belum terhubung</p>
+    <p class="mt-1 max-w-md text-[12px] text-neutral-400">Hubungi admin akademik untuk menghubungkan akun Anda dengan data mahasiswa.</p>
+</div>
+{% else %}
+
+<!-- Katalog (dari Master Template aktif) -->
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    {% for template in template_list %}
+    <form action="/mahasiswa/surat/generate" method="POST" class="card card-hover flex flex-col p-5">
+        <input type="hidden" name="template_id" value="{{ template.id }}">
+        <div class="flex items-start justify-between gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">
+                <span class="material-symbols-outlined text-[21px]">description</span>
+            </span>
+            <span class="rounded-md bg-neutral-100 px-2 py-1 font-mono text-[10px] font-semibold text-neutral-500">{{ template.kode }}</span>
+        </div>
+        <h2 class="mt-3 text-[14px] font-semibold leading-5 text-neutral-950">{{ template.nama }}</h2>
+        <p class="mt-1 flex-1 text-[12px] leading-5 text-neutral-500">{{ template.judul }}</p>
+        <div class="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3.5">
+            <span class="flex items-center gap-1.5">
+                {% if template.kategori %}
+                <span class="badge badge-gray">{{ template.kategori }}</span>
+                {% endif %}
+                <span class="text-[10.5px] text-neutral-400">PDF instan</span>
+            </span>
+            <button type="submit" class="btn-primary h-9 px-3 text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">print</span>
+                Terbitkan
+            </button>
+        </div>
+    </form>
+    {% else %}
+    <div class="card col-span-full flex flex-col items-center justify-center px-5 py-14 text-center">
+        <span class="material-symbols-outlined text-[38px] text-neutral-300">folder_off</span>
+        <p class="mt-3 text-[14px] font-medium text-neutral-800">Belum ada layanan surat tersedia</p>
+        <p class="mt-1 max-w-md text-[12px] text-neutral-400">
+            Layanan surat bersumber dari Master Template yang dibuat admin. Aktifkan template dengan opsi &ldquo;Tersedia untuk mahasiswa&rdquo;.
+        </p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- WhatsApp -->
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3.5">
+    <div class="flex items-center gap-2.5">
+        <i class="fa-brands fa-whatsapp text-[20px] text-green-600"></i>
+        <p class="text-[12px] text-neutral-600">Ingin mengajukan lewat chat? Bot tersedia 24/7 di <span class="font-mono font-medium text-neutral-900">+{{ bot_wa_number }}</span>.</p>
+    </div>
+    <a href="https://wa.me/{{ bot_wa_number }}" target="_blank" rel="noopener" class="btn-secondary h-9 text-[12px]">
+        Buka WhatsApp
+    </a>
+</div>
+
+<!-- Riwayat -->
+<div class="mt-4 card overflow-hidden">
+    <div class="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+        <div>
+            <h2 class="text-[14px] font-semibold text-neutral-950">Riwayat Surat Saya</h2>
+            <p class="mt-0.5 text-[11.5px] text-neutral-500">Semua surat yang pernah Anda terbitkan.</p>
+        </div>
+        <span class="badge badge-gray">{{ riwayat|length }}</span>
+    </div>
+
+    {% if riwayat %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="border-b border-neutral-100 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-500">
+                    <th class="px-5 py-3">Jenis Surat</th>
+                    <th class="px-5 py-3">Nomor</th>
+                    <th class="px-5 py-3">Tanggal</th>
+                    <th class="px-5 py-3">Kanal</th>
+                    <th class="px-5 py-3 text-right">PDF</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100">
+                {% for surat in riwayat %}
+                {% set data = surat.data_json or {} %}
+                {% set kanal = data.get('kanal') or 'Web' %}
+                <tr class="text-[12.5px] text-neutral-700 transition-colors hover:bg-neutral-50/70">
+                    <td class="px-5 py-3.5">
+                        <span class="block font-medium text-neutral-900">{{ surat.judul }}</span>
+                        <span class="block font-mono text-[10px] text-neutral-400">{{ surat.template_kode }}</span>
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-3.5 font-mono text-[11.5px] text-neutral-600">{{ surat.nomor_surat }}</td>
+                    <td class="whitespace-nowrap px-5 py-3.5 text-[11.5px] text-neutral-500">
+                        {{ surat.created_at.strftime('%d %b %Y') if surat.created_at else '-' }}
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-3.5">
+                        {% if kanal == 'WhatsApp' %}
+                        <span class="badge badge-green">WhatsApp</span>
+                        {% else %}
+                        <span class="badge badge-blue">Web</span>
+                        {% endif %}
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                        <a href="/mahasiswa/surat/download/{{ surat.id }}" class="btn-secondary h-8 px-2.5 text-[11.5px]">
+                            <span class="material-symbols-outlined text-[15px]">download</span>
+                            Unduh
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="flex flex-col items-center justify-center px-5 py-14 text-center">
+        <span class="material-symbols-outlined text-[34px] text-neutral-300">history</span>
+        <p class="mt-2 text-[13px] font-medium text-neutral-700">Belum ada surat terbit</p>
+        <p class="mt-1 text-[11.5px] text-neutral-400">Pilih salah satu layanan di atas untuk menerbitkan surat pertama Anda.</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}

@@ -53,6 +53,66 @@ CREATE TABLE IF NOT EXISTS permintaan_perbaikan (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 5b. Log isi percakapan WhatsApp (panel chat admin)
+CREATE TABLE IF NOT EXISTS pesan_chat (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    wa_id VARCHAR(50) NOT NULL,
+    pengirim ENUM('mahasiswa', 'bot') NOT NULL,
+    isi TEXT NOT NULL,
+    tipe VARCHAR(20) DEFAULT 'teks',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_pesan_wa (wa_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6. Tabel Master Template Surat Custom
+CREATE TABLE IF NOT EXISTS surat_template (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kode VARCHAR(50) NOT NULL UNIQUE,
+    nama VARCHAR(150) NOT NULL,
+    kategori VARCHAR(50),
+    judul VARCHAR(200) NOT NULL,
+    kop_baris JSON,
+    format_nomor VARCHAR(150),
+    tempat_surat VARCHAR(100),
+    pembuka TEXT,
+    isi_template TEXT,
+    penutup TEXT,
+    penandatangan_nama VARCHAR(150),
+    penandatangan_nip VARCHAR(50),
+    penandatangan_pangkat_gol VARCHAR(100),
+    penandatangan_jabatan VARCHAR(150),
+    penandatangan_atas_nama VARCHAR(100),
+    tanda_tangan_path VARCHAR(255),
+    tampilkan_tabel_mahasiswa BOOLEAN DEFAULT TRUE,
+    custom_fields JSON,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    untuk_mahasiswa BOOLEAN DEFAULT FALSE,
+    bisa_via_bot BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 7. Tabel Riwayat Penerbitan Surat Custom
+CREATE TABLE IF NOT EXISTS surat_terbit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    template_id INT,
+    mahasiswa_id INT,
+    template_kode VARCHAR(50) NOT NULL,
+    judul VARCHAR(200) NOT NULL,
+    nomor_surat VARCHAR(150) NOT NULL,
+    data_json JSON,
+    file_name VARCHAR(200) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    issued_by INT,
+    status ENUM('issued', 'revoked') DEFAULT 'issued',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_surat_terbit_nomor (nomor_surat),
+    FOREIGN KEY (template_id) REFERENCES surat_template(id) ON DELETE SET NULL,
+    FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE SET NULL,
+    FOREIGN KEY (issued_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Catatan: template bawaan BEBAS_AKADEMIK di-seed otomatis saat aplikasi startup.
+
 -- SEED DATA
 -- Insert Program Studi
 INSERT INTO program_studi (id, nama_prodi, fakultas) VALUES

@@ -1,0 +1,215 @@
+<!-- Modal tambah mahasiswa -->
+<div id="addStudentModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div class="card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 shadow-soft custom-scrollbar">
+        <div class="mb-5 flex items-start justify-between border-b border-neutral-100 pb-4">
+            <div>
+                <h3 class="text-[16px] font-semibold text-neutral-950">Tambah Mahasiswa</h3>
+                <p class="mt-0.5 text-[12px] text-neutral-500">Akun portal otomatis dibuat dengan password <span class="font-mono">mahasiswa123</span>.</p>
+            </div>
+            <button type="button" onclick="closeAddStudent()" class="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <form action="/admin/mahasiswa/add" method="POST" class="space-y-4">
+            <input type="hidden" name="next" value="{{ request.url.path }}">
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">NIM <span class="text-red-500">*</span></label>
+                    <input type="text" name="nim" required placeholder="210101003" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nama Lengkap <span class="text-red-500">*</span></label>
+                    <input type="text" name="nama" required placeholder="Nama mahasiswa" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tempat Lahir</label>
+                    <input type="text" name="tempat_lahir" placeholder="Makassar" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tanggal Lahir</label>
+                    <input type="date" name="tanggal_lahir" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Program Studi</label>
+                    <select name="program_studi_id" class="input">
+                        {% for prodi in prodi_list %}
+                        <option value="{{ prodi.id }}">{{ prodi.nama_prodi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Semester</label>
+                    <input type="number" name="semester" min="1" max="14" value="1" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">No. WhatsApp <span class="text-red-500">*</span></label>
+                    <input type="text" name="no_hp" required placeholder="08xxxxxxxxxx" class="input font-mono">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Email</label>
+                    <input type="email" name="email" placeholder="mahasiswa@student.ac.id" class="input">
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Alamat Domisili</label>
+                <textarea name="alamat" rows="2" placeholder="Alamat lengkap" class="input resize-none"></textarea>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID <span class="font-normal text-neutral-400">(opsional)</span></label>
+                <input type="text" name="wa_id" placeholder="628xxx@c.us — kosongkan untuk otomatis dari No. HP" class="input font-mono">
+            </div>
+
+            <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
+                <button type="button" onclick="closeAddStudent()" class="btn-secondary">Batal</button>
+                <button type="submit" class="btn-primary">
+                    <span class="material-symbols-outlined text-[18px]">person_add</span>
+                    Tambah Mahasiswa
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal edit mahasiswa -->
+<div id="editStudentModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div class="card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 shadow-soft custom-scrollbar">
+        <div class="mb-5 flex items-start justify-between border-b border-neutral-100 pb-4">
+            <div>
+                <h3 class="text-[16px] font-semibold text-neutral-950">Edit Data Mahasiswa</h3>
+                <p class="mt-0.5 text-[12px] text-neutral-500">Perbarui identitas akademik mahasiswa.</p>
+            </div>
+            <button type="button" onclick="closeEditStudent()" class="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <form action="/admin/mahasiswa/edit" method="POST" class="space-y-4">
+            <input type="hidden" name="id" id="edit_id">
+            <input type="hidden" name="next" value="{{ request.url.path }}">
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">NIM</label>
+                    <input type="text" id="edit_nim" readonly class="input font-mono">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nama Lengkap <span class="text-red-500">*</span></label>
+                    <input type="text" id="edit_nama" name="nama" required class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tempat Lahir</label>
+                    <input type="text" id="edit_tempat_lahir" name="tempat_lahir" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tanggal Lahir</label>
+                    <input type="date" id="edit_tanggal_lahir" name="tanggal_lahir" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Program Studi</label>
+                    <select id="edit_program_studi_id" name="program_studi_id" class="input">
+                        {% for prodi in prodi_list %}
+                        <option value="{{ prodi.id }}">{{ prodi.nama_prodi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Semester</label>
+                    <input type="number" id="edit_semester" name="semester" min="1" max="14" class="input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">No. WhatsApp <span class="text-red-500">*</span></label>
+                    <input type="text" id="edit_no_hp" name="no_hp" required class="input font-mono">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Email</label>
+                    <input type="email" id="edit_email" name="email" class="input">
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Alamat Domisili</label>
+                <textarea id="edit_alamat" name="alamat" rows="2" class="input resize-none"></textarea>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID</label>
+                <input type="text" id="edit_wa_id" name="wa_id" class="input font-mono" placeholder="628xxx@c.us">
+            </div>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                <input type="checkbox" id="edit_resolve_perbaikan" name="resolve_perbaikan" value="true" class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                <span class="text-[12px] leading-5 text-neutral-700">
+                    Tandai permintaan perbaikan selesai dan reset state chatbot ke <span class="font-semibold">Awal</span>.
+                </span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
+                <button type="button" onclick="closeEditStudent()" class="btn-secondary">Batal</button>
+                <button type="submit" class="btn-primary">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddStudent() {
+        document.getElementById('addStudentModal').classList.remove('hidden');
+        document.getElementById('addStudentModal').classList.add('flex');
+    }
+
+    function closeAddStudent() {
+        document.getElementById('addStudentModal').classList.add('hidden');
+        document.getElementById('addStudentModal').classList.remove('flex');
+    }
+
+    function openEditStudent(button) {
+        const data = button.dataset;
+        document.getElementById('edit_id').value = data.id || '';
+        document.getElementById('edit_nim').value = data.nim || '';
+        document.getElementById('edit_nama').value = data.nama || '';
+        document.getElementById('edit_tempat_lahir').value = data.tempatLahir || '';
+        document.getElementById('edit_tanggal_lahir').value = data.tanggalLahir || '';
+        document.getElementById('edit_program_studi_id').value = data.prodiId || '';
+        document.getElementById('edit_semester').value = data.semester || '';
+        document.getElementById('edit_alamat').value = data.alamat || '';
+        document.getElementById('edit_email').value = data.email || '';
+        document.getElementById('edit_no_hp').value = data.noHp || '';
+        document.getElementById('edit_wa_id').value = data.waId || '';
+        document.getElementById('edit_resolve_perbaikan').checked = data.pending === 'true';
+        const modal = document.getElementById('editStudentModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeEditStudent() {
+        const modal = document.getElementById('editStudentModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    {% if edit_student %}
+    document.addEventListener('DOMContentLoaded', function () {
+        const tombol = document.createElement('button');
+        tombol.dataset.id = {{ edit_student.id|tojson }};
+        tombol.dataset.nim = {{ edit_student.nim|tojson }};
+        tombol.dataset.nama = {{ edit_student.nama|tojson }};
+        tombol.dataset.tempatLahir = {{ (edit_student.tempat_lahir or '')|tojson }};
+        tombol.dataset.tanggalLahir = {{ (edit_student.tanggal_lahir.isoformat() if edit_student.tanggal_lahir else '')|tojson }};
+        tombol.dataset.prodiId = {{ (edit_student.program_studi_id or '')|tojson }};
+        tombol.dataset.semester = {{ (edit_student.semester or '')|tojson }};
+        tombol.dataset.alamat = {{ (edit_student.alamat or '')|tojson }};
+        tombol.dataset.email = {{ (edit_student.email or '')|tojson }};
+        tombol.dataset.noHp = {{ (edit_student.no_hp or '')|tojson }};
+        tombol.dataset.waId = {{ (edit_student.wa_id or '')|tojson }};
+        tombol.dataset.pending = {{ 'true' if edit_student.wa_id and edit_student.wa_id in (pending_wa_ids or []) else 'false' }};
+        openEditStudent(tombol);
+    });
+    {% endif %}
+</script>

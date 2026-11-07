@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Sesi Chat Bot | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-6">
+    <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Sesi Chat Bot</h1>
+    <p class="mt-1 text-[13.5px] text-neutral-500">Pantau transkrip percakapan WhatsApp (WAHA &rarr; n8n &rarr; FastAPI).</p>
+</div>
+
+{% if success %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-800">
+    <span class="material-symbols-outlined text-[19px]">check_circle</span>
+    <span>{{ success }}</span>
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% macro badge_state(state) -%}
+    {% if state == 'Validasi Data Diri' %}
+    <span class="badge badge-blue">Validasi Data Diri</span>
+    {% elif state == 'Pilih Surat' %}
+    <span class="badge badge-green">Pilih Surat</span>
+    {% elif state == 'Koreksi Data' %}
+    <span class="badge badge-amber">Koreksi Data</span>
+    {% elif state == 'Selesai' %}
+    <span class="badge badge-black">Selesai</span>
+    {% else %}
+    <span class="badge badge-gray">Awal</span>
+    {% endif %}
+{%- endmacro %}
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+    <!-- Session list -->
+    <div class="card flex max-h-[720px] flex-col overflow-hidden">
+        <div class="flex items-center justify-between border-b border-neutral-100 px-4 py-3.5">
+            <h2 class="text-[13px] font-semibold text-neutral-950">Daftar Sesi</h2>
+            <span class="badge badge-gray">{{ sessions|length }}</span>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            {% for sesi in sessions %}
+            {% set mhs = peta.get(sesi.wa_id) %}
+            {% set pesan_akhir = pesan_terakhir.get(sesi.wa_id) %}
+            {% set aktif = selected and selected.wa_id == sesi.wa_id %}
+            <a href="/admin/chat?wa_id={{ sesi.wa_id|urlencode }}"
+                class="block border-b border-neutral-100 px-4 py-3.5 transition-colors last:border-b-0 {% if aktif %}bg-neutral-50{% else %}hover:bg-neutral-50/70{% endif %}">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2.5">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-[11px] font-semibold text-white">
+                            {{ (mhs.nama if mhs else sesi.wa_id)[:1]|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate text-[13px] font-semibold text-neutral-950">{{ mhs.nama if mhs else 'Nomor belum terdaftar' }}</p>
+                            {% if pesan_akhir %}
+                            <p class="mt-0.5 truncate text-[11px] text-neutral-500">
+                                {% if pesan_akhir.pengirim == 'bot' %}<span class="text-neutral-400">Bot:</span> {% endif %}{{ pesan_akhir.isi }}
+                            </p>
+                            {% else %}
+                            <p class="mt-0.5 truncate font-mono text-[10.5px] text-neutral-400">{{ sesi.wa_id|replace('@c.us','')|replace('@lid','') }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <span class="shrink-0 text-[10.5px] text-neutral-400">
+                        {% if pesan_akhir and pesan_akhir.created_at %}
+                        {{ pesan_akhir.created_at.strftime('%H:%M') }}
+                        {% elif sesi.updated_at %}
+                        {{ sesi.updated_at.strftime('%H:%M') }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="mt-2.5">
+                    {{ badge_state(sesi.state) }}
+                </div>
+            </a>
+            {% else %}
+            <div class="px-4 py-12 text-center">
+                <span class="material-symbols-outlined text-[32px] text-neutral-300">forum</span>
+                <p class="mt-2 text-[12px] text-neutral-400">Belum ada sesi chatbot.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Transkrip percakapan -->
+    <div class="card flex max-h-[720px] flex-col overflow-hidden">
+        {% if selected %}
+        {% set mhs = selected_mahasiswa %}
+        <!-- Header chat -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-[13px] font-semibold text-white">
+                    {{ (mhs.nama if mhs else selected.wa_id)[:1]|upper }}
+                </span>
+                <div class="min-w-0">
+                    <p class="truncate text-[14px] font-semibold text-neutral-950">{{ mhs.nama if mhs else 'Nomor belum terdaftar' }}</p>
+                    <p class="mt-0.5 truncate font-mono text-[11px] text-neutral-400">{{ selected.wa_id|replace('@c.us','')|replace('@lid','') }}</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                {% if mhs %}
+                <a href="/admin/mahasiswa?q={{ mhs.nim }}" class="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900" title="Buka data mahasiswa">
+                    <span class="material-symbols-outlined text-[19px]">person_search</span>
+                </a>
+                {% endif %}
+                <form action="/admin/chat/reset" method="POST">
+                    <input type="hidden" name="wa_id" value="{{ selected.wa_id }}">
+                    <button type="submit" class="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                        title="Reset state ke Awal"
+                        onclick="return confirm('Reset state sesi ini ke Awal?')">
+                        <span class="material-symbols-outlined text-[19px]">restart_alt</span>
+                    </button>
+                </form>
+                {{ badge_state(selected.state) }}
+            </div>
+        </div>
+
+        <!-- Isi percakapan -->
+        <div id="chatBody" class="grid-pattern flex-1 space-y-3 overflow-y-auto custom-scrollbar px-5 py-4" style="background-color: #fafafa;">
+            {% for pesan in transcript %}
+            {% if pesan.pengirim == 'mahasiswa' %}
+            <div class="flex justify-end">
+                <div class="max-w-[78%] rounded-2xl rounded-br-md border border-green-200 bg-green-100 px-3.5 py-2.5">
+                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-900">{{ pesan.isi }}</p>
+                    <p class="mt-1 text-right text-[9.5px] text-neutral-500">
+                        {{ pesan.created_at.strftime('%H:%M') if pesan.created_at }}
+                    </p>
+                </div>
+            </div>
+            {% else %}
+            <div class="flex items-end gap-2">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white" title="Bot">
+                    <span class="material-symbols-outlined text-[14px]">smart_toy</span>
+                </span>
+                <div class="max-w-[78%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-3.5 py-2.5 shadow-card">
+                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-800">{{ pesan.isi }}</p>
+                    <p class="mt-1 flex items-center justify-end gap-1 text-[9.5px] text-neutral-400">
+                        {% if pesan.tipe == 'file' %}
+                        <span class="material-symbols-outlined text-[11px]">picture_as_pdf</span>
+                        {% endif %}
+                        {{ pesan.created_at.strftime('%H:%M') if pesan.created_at }}
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="flex h-full flex-col items-center justify-center px-5 py-16 text-center">
+                <span class="material-symbols-outlined text-[38px] text-neutral-300">chat</span>
+                <p class="mt-3 text-[14px] font-medium text-neutral-800">Belum ada pesan tersimpan</p>
+                <p class="mt-1 max-w-sm text-[12px] text-neutral-400">
+                    Pesan masuk dan balasan bot akan otomatis tampil di sini mulai percakapan berikutnya.
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Footer info -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 px-5 py-2.5 text-[11px] text-neutral-400">
+            <span>
+                Terakhir diperbarui:
+                <span class="font-medium text-neutral-600">
+                    {{ selected.updated_at.strftime('%d %b %Y, %H:%M') if selected.updated_at else '-' }}
+                </span>
+            </span>
+            <span>{{ transcript|length }} pesan tersimpan</span>
+        </div>
+        {% else %}
+        <div class="flex flex-col items-center justify-center px-5 py-20 text-center">
+            <span class="material-symbols-outlined text-[38px] text-neutral-300">forum</span>
+            <p class="mt-3 text-[14px] font-medium text-neutral-800">Belum ada sesi dipilih</p>
+            <p class="mt-1 max-w-sm text-[12px] text-neutral-400">Sesi akan muncul setelah mahasiswa menghubungi bot WhatsApp.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if selected and transcript %}
+<script>
+    // Gulir transkrip ke pesan terbawah saat halaman dibuka
+    const chatBody = document.getElementById('chatBody');
+    if (chatBody) {
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Master Template | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Master Template Surat</h1>
+        <p class="mt-1 text-[13.5px] text-neutral-500">Kelola template surat custom yang diterbitkan lewat panel admin.</p>
+    </div>
+    <a href="/admin/surat/template/new" class="btn-primary h-10 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        Template Baru
+    </a>
+</div>
+
+{% if success %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-800">
+    <span class="material-symbols-outlined text-[19px]">check_circle</span>
+    <span>{{ success }}</span>
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if templates %}
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {% for template in templates %}
+    <div class="card card-hover flex flex-col p-5">
+        <div class="flex items-start justify-between gap-3">
+            <span class="rounded-md bg-neutral-100 px-2 py-1 font-mono text-[10.5px] font-semibold text-neutral-600">{{ template.kode }}</span>
+            {% if template.aktif %}
+            <span class="badge badge-green">Aktif</span>
+            {% else %}
+            <span class="badge badge-gray">Nonaktif</span>
+            {% endif %}
+        </div>
+
+        <h2 class="mt-3 text-[15px] font-semibold leading-6 text-neutral-950">{{ template.judul }}</h2>
+        <p class="mt-1 text-[12px] text-neutral-500">{{ template.nama }}</p>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+            {% if template.kategori %}
+            <span class="badge badge-gray">{{ template.kategori }}</span>
+            {% endif %}
+            <span class="badge badge-gray">{{ (template.custom_fields or [])|length }} custom field</span>
+            <span class="badge badge-gray">{{ 'Tabel identitas' if template.tampilkan_tabel_mahasiswa else 'Tanpa tabel' }}</span>
+        </div>
+
+        <div class="mt-4 flex-1 rounded-lg border border-neutral-100 bg-neutral-50 px-3.5 py-3">
+            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Format Nomor</p>
+            <p class="mt-1 break-all font-mono text-[11px] text-neutral-600">{{ template.format_nomor or 'B/{seq}/{kode}/UN.AUTO/{tahun}' }}</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3.5">
+            <a href="/admin/surat/template/{{ template.id }}/edit" class="btn-primary h-9 px-3 text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+                Edit
+            </a>
+            <a href="/admin/surat/custom?template_id={{ template.id }}" class="btn-secondary h-9 px-3 text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">print</span>
+                Terbitkan
+            </a>
+            <a href="/admin/surat/template/new?clone={{ template.id }}" class="btn-ghost h-9 px-2 text-[12px]" title="Duplikat template">
+                <span class="material-symbols-outlined text-[17px]">content_copy</span>
+            </a>
+            <form action="/admin/surat/template/{{ template.id }}/toggle" method="POST" class="ml-auto">
+                <button type="submit" class="btn-ghost h-9 px-2 text-[12px]" title="{{ 'Nonaktifkan' if template.aktif else 'Aktifkan' }}">
+                    <span class="material-symbols-outlined text-[17px]">{{ 'toggle_on' if template.aktif else 'toggle_off' }}</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card flex flex-col items-center justify-center px-5 py-20 text-center">
+    <span class="material-symbols-outlined text-[40px] text-neutral-300">description</span>
+    <p class="mt-3 text-[15px] font-medium text-neutral-800">Belum ada template surat</p>
+    <p class="mt-1 max-w-md text-[12px] text-neutral-400">
+        Buat template pertama untuk menerbitkan surat custom dengan isi dan format nomor sendiri.
+    </p>
+    <a href="/admin/surat/template/new" class="btn-primary mt-4">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        Buat Template
+    </a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}{% if template_id %}Edit Template Surat{% else %}Template Surat Baru{% endif %} | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Master Template Surat</h1>
+        <p class="mt-1 text-[13.5px] text-neutral-500">Buat jenis surat baru tanpa mengubah kode menggunakan placeholder.</p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+        <a href="/admin/surat/template" class="btn-secondary h-10">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Daftar
+        </a>
+        <a href="/admin/surat/template/new" class="btn-primary h-10">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Template Baru
+        </a>
+    </div>
+</div>
+
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<form id="templateForm"
+    action="{% if template_id %}/admin/surat/template/{{ template_id }}/edit{% else %}/admin/surat/template/new{% endif %}"
+    method="POST"
+    class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[250px_minmax(0,1fr)_minmax(0,420px)]">
+
+    <!-- Kolom kiri: daftar template -->
+    <div class="card p-3 xl:sticky xl:top-20">
+        <p class="px-2 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Template Tersedia</p>
+        <div class="space-y-1.5">
+            {% for item in template_list %}
+            <a href="/admin/surat/template/{{ item.id }}/edit"
+                class="block rounded-lg border px-3 py-2.5 transition-colors
+                {% if template_id == item.id %}border-neutral-950 bg-neutral-950 text-white{% else %}border-neutral-100 bg-white text-neutral-900 hover:border-neutral-200 hover:bg-neutral-50{% endif %}">
+                <p class="text-[10px] font-semibold uppercase tracking-wider {% if template_id == item.id %}text-neutral-400{% else %}text-neutral-400{% endif %}">{{ item.kode }}</p>
+                <p class="mt-0.5 text-[12.5px] font-semibold leading-5">{{ item.judul }}</p>
+                <p class="mt-1 text-[10.5px] {% if template_id == item.id %}text-neutral-400{% else %}text-neutral-400{% endif %}">
+                    Dipakai {{ item.jumlah_dipakai|default(0) }}&times;
+                </p>
+            </a>
+            {% else %}
+            <div class="rounded-lg border border-dashed border-neutral-200 px-3 py-6 text-center">
+                <p class="text-[11.5px] text-neutral-400">Belum ada template.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Kolom tengah: form -->
+    <div class="card p-5">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Surat <span class="text-red-500">*</span></label>
+                <input type="text" id="inputJudul" name="judul" required value="{{ values.judul }}"
+                    placeholder="SURAT KETERANGAN AKTIF KULIAH" class="input">
+            </div>
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Format Nomor</label>
+                <input type="text" id="inputNomor" name="format_nomor" value="{{ values.format_nomor }}"
+                    placeholder="{seq}/{kode}/UN.AUTO/{tahun}" class="input font-mono">
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kop Surat</label>
+            <textarea id="inputKop" name="kop_baris" rows="3"
+                placeholder="KEMENTERIAN PENDIDIKAN&#10;UNIVERSITAS NUSANTARA BANGSA&#10;Biro Administrasi Akademik &amp; Kemahasiswaan"
+                class="input resize-none">{{ values.kop_baris }}</textarea>
+            <p class="mt-1 text-[10.5px] text-neutral-400">Satu baris = satu baris kop. Baris ke-2 otomatis ditampilkan tebal.</p>
+        </div>
+
+        <div class="mt-4">
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Isi Surat</label>
+            <textarea id="inputIsi" name="isi_template" rows="9"
+                data-placeholder-target
+                placeholder="Yang bertanda tangan di bawah ini menerangkan bahwa {{ '{{nama}}' }} dengan NIM {{ '{{nim}}' }}, mahasiswa Program Studi {{ '{{prodi}}' }} ..."
+                class="input resize-y leading-6">{{ values.isi_template }}</textarea>
+        </div>
+
+        <!-- Placeholder chips -->
+        <div class="mt-3">
+            <p class="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Sisipkan placeholder</p>
+            <div class="flex flex-wrap gap-1.5" id="placeholderChips">
+                {% for token in [
+                    'nama', 'nim', 'prodi', 'fakultas', 'semester',
+                    'tempat_lahir', 'tanggal_lahir', 'tempat_tanggal_lahir',
+                    'alamat', 'email', 'no_hp', 'nomor_surat', 'tanggal_surat',
+                    'tempat_surat', 'judul_surat', 'penandatangan_nama',
+                    'penandatangan_nip', 'penandatangan_pangkat_gol',
+                    'penandatangan_jabatan', 'penandatangan_atas_nama'
+                ] %}
+                <button type="button" data-token="{{ '{{' ~ token ~ '}}' }}"
+                    class="rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-mono text-[10.5px] text-neutral-600 transition-colors hover:border-neutral-400 hover:text-neutral-950">
+                    {{ '{{' ~ token ~ '}}' }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Penandatangan</label>
+                <input type="text" id="inputPenandatangan" name="penandatangan_nama" value="{{ values.penandatangan_nama }}"
+                    placeholder="Dr. Hj. Rahmawati, M.Pd." class="input">
+            </div>
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Jabatan</label>
+                <input type="text" id="inputJabatan" name="penandatangan_jabatan" value="{{ values.penandatangan_jabatan }}"
+                    placeholder="Wakil Rektor I" class="input">
+            </div>
+        </div>
+
+        <!-- Pengaturan lanjutan -->
+        <details class="group mt-4 rounded-lg border border-neutral-200">
+            <summary class="flex cursor-pointer list-none items-center justify-between px-3.5 py-3">
+                <span class="text-[12px] font-semibold text-neutral-700">Pengaturan lanjutan</span>
+                <span class="material-symbols-outlined text-[18px] text-neutral-400 transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="space-y-4 border-t border-neutral-100 px-3.5 py-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kode Template <span class="text-red-500">*</span></label>
+                        <input type="text" name="kode" required value="{{ values.kode }}" placeholder="BEBAS_AKADEMIK"
+                            class="input font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nama Template <span class="text-red-500">*</span></label>
+                        <input type="text" name="nama" required value="{{ values.nama }}" placeholder="Surat Keterangan Bebas Akademik" class="input">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kategori</label>
+                        <input type="text" name="kategori" value="{{ values.kategori }}" placeholder="Keterangan / Izin / Rekomendasi" class="input">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tempat Surat</label>
+                        <input type="text" name="tempat_surat" value="{{ values.tempat_surat }}" placeholder="Makassar" class="input">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Pembuka</label>
+                    <textarea name="pembuka" rows="4" data-placeholder-target class="input resize-y leading-6"
+                        placeholder="Yang bertanda tangan di bawah ini:&#10;Nama : {{ '{{penandatangan_nama}}' }}">{{ values.pembuka }}</textarea>
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Penutup</label>
+                    <textarea name="penutup" rows="3" data-placeholder-target class="input resize-y leading-6"
+                        placeholder="Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.">{{ values.penutup }}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">NIP</label>
+                        <input type="text" name="penandatangan_nip" value="{{ values.penandatangan_nip }}" class="input font-mono">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Pangkat / Golongan</label>
+                        <input type="text" name="penandatangan_pangkat_gol" value="{{ values.penandatangan_pangkat_gol }}" class="input">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Atas Nama</label>
+                        <input type="text" name="penandatangan_atas_nama" value="{{ values.penandatangan_atas_nama }}" placeholder="a.n. Dekan" class="input">
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <label class="flex cursor-pointer items-start gap-3">
+                        <input type="checkbox" name="tampilkan_tabel_mahasiswa" value="on" {% if values.tampilkan_tabel_mahasiswa %}checked{% endif %}
+                            class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                        <span class="text-[12px] leading-5 text-neutral-700">Tampilkan tabel identitas mahasiswa (Nama, NIM, TTL, Prodi, Fakultas, Semester, Alamat).</span>
+                    </label>
+                    <label class="flex cursor-pointer items-start gap-3">
+                        <input type="checkbox" name="aktif" value="on" {% if values.aktif %}checked{% endif %}
+                            class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                        <span class="text-[12px] leading-5 text-neutral-700">Template aktif dan bisa dipilih saat menerbitkan surat.</span>
+                    </label>
+                </div>
+            </div>
+        </details>
+
+        <!-- Custom fields -->
+        <div id="customFieldsPanel" class="mt-4 rounded-lg border border-neutral-200 {% if not fields %}hidden{% endif %}">
+            <div class="flex items-center justify-between border-b border-neutral-100 px-3.5 py-3">
+                <div>
+                    <p class="text-[12px] font-semibold text-neutral-700">Custom Field</p>
+                    <p class="text-[10.5px] text-neutral-400">Diisi admin saat menerbitkan surat.</p>
+                </div>
+                <button type="button" onclick="tambahField()" class="btn-secondary h-8 px-2.5 text-[11px]">
+                    <span class="material-symbols-outlined text-[16px]">add</span>
+                    Field
+                </button>
+            </div>
+            <div id="customFields" class="space-y-2 p-3">
+                {% for f in fields %}
+                <div class="field-row grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-12">
+                    <input type="text" name="field_key" value="{{ f.key }}" placeholder="sk_nomor"
+                        class="input h-9 py-1.5 font-mono text-[11.5px] sm:col-span-3">
+                    <input type="text" name="field_label" value="{{ f.label }}" placeholder="Nomor SK"
+                        class="input h-9 py-1.5 text-[11.5px] sm:col-span-4">
+                    <select name="field_tipe" class="input h-9 py-1.5 text-[11.5px] sm:col-span-2">
+                        <option value="text" {% if f.tipe == 'text' %}selected{% endif %}>Text</option>
+                        <option value="date" {% if f.tipe == 'date' %}selected{% endif %}>Tanggal</option>
+                        <option value="textarea" {% if f.tipe == 'textarea' %}selected{% endif %}>Textarea</option>
+                    </select>
+                    <select name="field_wajib" class="input h-9 py-1.5 text-[11.5px] sm:col-span-2">
+                        <option value="0" {% if not f.wajib %}selected{% endif %}>Opsional</option>
+                        <option value="1" {% if f.wajib %}selected{% endif %}>Wajib</option>
+                    </select>
+                    <button type="button" onclick="this.closest('.field-row').remove()"
+                        class="justify-self-end rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 sm:col-span-1" title="Hapus field">
+                        <span class="material-symbols-outlined text-[17px]">delete</span>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="px-3.5 pb-3 text-[10.5px] text-neutral-400">
+                Gunakan di isi surat sebagai <code class="rounded bg-neutral-100 px-1 font-mono">{{ '{{field.key}}' }}</code>.
+            </p>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-4">
+            <button type="submit" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]">save</span>
+                Simpan
+            </button>
+            <button type="button" onclick="tampilkanCustomField()" class="btn-secondary">
+                <span class="material-symbols-outlined text-[18px]">add</span>
+                Tambah Custom Field
+            </button>
+        </div>
+    </div>
+
+    <!-- Kolom kanan: pratinjau -->
+    <div class="xl:sticky xl:top-20">
+        <p class="mb-2 px-1 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Pratinjau PDF</p>
+        <div class="card overflow-hidden p-4">
+            <div class="mx-auto max-w-[380px] rounded-md border border-neutral-200 bg-white px-7 py-8 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                <div class="text-center" id="previewKop">
+                    {% for baris in preview.kop_lines %}
+                    {% if loop.index == 2 %}
+                    <p class="text-[12.5px] font-bold uppercase leading-5 text-neutral-950">{{ baris }}</p>
+                    {% elif loop.index == 3 %}
+                    <p class="text-[10px] font-semibold uppercase leading-4 text-neutral-700">{{ baris }}</p>
+                    {% else %}
+                    <p class="text-[9.5px] leading-4 text-neutral-500">{{ baris }}</p>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="mt-2 border-t-2 border-neutral-950"></div>
+
+                <p id="previewJudul" class="mt-5 text-center text-[11.5px] font-bold uppercase leading-4 text-neutral-950 underline underline-offset-2">
+                    {{ preview.judul or 'JUDUL SURAT' }}
+                </p>
+                <p id="previewNomor" class="mt-1 text-center text-[9px] text-neutral-600">Nomor: {{ preview.nomor }}</p>
+
+                <div class="mt-4 space-y-2.5 text-justify text-[9px] leading-[1.65] text-neutral-700">
+                    {% if preview.pembuka_html %}
+                    <p>{{ preview.pembuka_html|safe }}</p>
+                    {% endif %}
+
+                    {% if preview.tampilkan_tabel_mahasiswa %}
+                    <table class="w-full text-[9px]">
+                        <tbody>
+                            <tr><td class="w-[38%] py-0.5">Nama Lengkap</td><td class="w-2">:</td><td class="font-semibold">Andi Pratama</td></tr>
+                            <tr><td class="py-0.5">NIM</td><td>:</td><td>210101001</td></tr>
+                            <tr><td class="py-0.5">Tempat, Tgl Lahir</td><td>:</td><td>Makassar, 15 Mei 2002</td></tr>
+                            <tr><td class="py-0.5">Program Studi</td><td>:</td><td>Teknik Informatika</td></tr>
+                            <tr><td class="py-0.5">Fakultas</td><td>:</td><td>Fakultas Teknik</td></tr>
+                            <tr><td class="py-0.5">Semester</td><td>:</td><td>Semester 7</td></tr>
+                        </tbody>
+                    </table>
+                    {% endif %}
+
+                    {% if preview.isi_html %}
+                    <p id="previewIsi">{{ preview.isi_html|safe }}</p>
+                    {% endif %}
+
+                    {% if preview.penutup_html %}
+                    <p>{{ preview.penutup_html|safe }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="mt-8 flex justify-end">
+                    <div class="w-[58%] text-left text-[9px] leading-[1.75] text-neutral-700">
+                        {% if preview.tempat_tanggal %}<p>{{ preview.tempat_tanggal }}</p>{% endif %}
+                        {% if preview.penandatangan_atas_nama %}<p>{{ preview.penandatangan_atas_nama }}</p>{% endif %}
+                        {% if preview.penandatangan_jabatan %}<p id="previewJabatan">{{ preview.penandatangan_jabatan }}</p>{% endif %}
+                        <div class="h-10"></div>
+                        {% if preview.penandatangan_nama %}<p id="previewNama" class="font-bold underline underline-offset-2">{{ preview.penandatangan_nama }}</p>{% endif %}
+                        {% if preview.penandatangan_nip %}<p>NIP. {{ preview.penandatangan_nip }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <p class="mt-6 text-center text-[7.5px] italic text-green-700">[Dokumen ini telah disahkan secara digital oleh AutoAkademik-NB System]</p>
+            </div>
+        </div>
+    </div>
+</form>
+
+<template id="fieldRowTemplate">
+    <div class="field-row grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-12">
+        <input type="text" name="field_key" placeholder="sk_nomor" class="input h-9 py-1.5 font-mono text-[11.5px] sm:col-span-3">
+        <input type="text" name="field_label" placeholder="Nomor SK" class="input h-9 py-1.5 text-[11.5px] sm:col-span-4">
+        <select name="field_tipe" class="input h-9 py-1.5 text-[11.5px] sm:col-span-2">
+            <option value="text">Text</option>
+            <option value="date">Tanggal</option>
+            <option value="textarea">Textarea</option>
+        </select>
+        <select name="field_wajib" class="input h-9 py-1.5 text-[11.5px] sm:col-span-2">
+            <option value="0">Opsional</option>
+            <option value="1">Wajib</option>
+        </select>
+        <button type="button" onclick="this.closest('.field-row').remove()"
+            class="justify-self-end rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 sm:col-span-1" title="Hapus field">
+            <span class="material-symbols-outlined text-[17px]">delete</span>
+        </button>
+    </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function tambahField() {
+        const template = document.getElementById('fieldRowTemplate');
+        const clone = template.content.firstElementChild.cloneNode(true);
+        document.getElementById('customFields').appendChild(clone);
+        document.getElementById('customFieldsPanel').classList.remove('hidden');
+    }
+
+    function tampilkanCustomField() {
+        const panel = document.getElementById('customFieldsPanel');
+        panel.classList.remove('hidden');
+        if (!document.querySelector('#customFields .field-row')) {
+            tambahField();
+        }
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Simpan textarea terakhir yang aktif, lalu sisipkan token placeholder.
+    let targetAktif = null;
+    document.querySelectorAll('[data-placeholder-target]').forEach(function (el) {
+        el.addEventListener('focus', function () { targetAktif = el; });
+    });
+    document.querySelectorAll('#placeholderChips [data-token]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const token = btn.getAttribute('data-token');
+            if (!targetAktif) {
+                targetAktif = document.getElementById('inputIsi');
+            }
+            const mulai = targetAktif.selectionStart || 0;
+            const akhir = targetAktif.selectionEnd || 0;
+            const nilai = targetAktif.value;
+            targetAktif.value = nilai.slice(0, mulai) + token + nilai.slice(akhir);
+            targetAktif.focus();
+            targetAktif.selectionStart = targetAktif.selectionEnd = mulai + token.length;
+            perbaruiPratinjau();
+        });
+    });
+
+    // Pratinjau sederhana: judul, nomor, kop, isi, penandatangan.
+    function perbaruiPratinjau() {
+        const judul = document.getElementById('inputJudul').value.trim();
+        const nomor = document.getElementById('inputNomor').value.trim();
+        const kop = document.getElementById('inputKop').value;
+        const isi = document.getElementById('inputIsi').value;
+        const nama = document.getElementById('inputPenandatangan').value.trim();
+        const jabatan = document.getElementById('inputJabatan').value.trim();
+
+        document.getElementById('previewJudul').textContent = judul || 'JUDUL SURAT';
+        document.getElementById('previewNomor').textContent = 'Nomor: ' + (nomor
+            ? nomor.replace('{seq}', '001').replace('{tahun}', new Date().getFullYear()).replace('{kode}', 'KODE')
+            : '-');
+
+        const barisKop = kop.split(/\r?\n/).map(function (baris) { return baris.trim(); }).filter(Boolean);
+        document.getElementById('previewKop').innerHTML = barisKop.map(function (baris, indeks) {
+            const kelas = indeks === 1
+                ? 'text-[12.5px] font-bold uppercase leading-5 text-neutral-950'
+                : (indeks === 2
+                    ? 'text-[10px] font-semibold uppercase leading-4 text-neutral-700'
+                    : 'text-[9.5px] leading-4 text-neutral-500');
+            const aman = baris.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return '<p class="' + kelas + '">' + aman + '</p>';
+        }).join('');
+
+        const elemenIsi = document.getElementById('previewIsi');
+        if (elemenIsi) {
+            elemenIsi.innerHTML = isi
+                ? isi.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>')
+                : '';
+        }
+
+        const elNama = document.getElementById('previewNama');
+        const elJabatan = document.getElementById('previewJabatan');
+        if (elNama) elNama.textContent = nama;
+        if (elJabatan) elJabatan.textContent = jabatan;
+    }
+
+    ['inputJudul', 'inputNomor', 'inputKop', 'inputIsi', 'inputPenandatangan', 'inputJabatan'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', perbaruiPratinjau);
+    });
+</script>
+{% endblock %}

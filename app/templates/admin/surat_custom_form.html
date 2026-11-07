@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Terbitkan Surat Custom | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Terbitkan Surat Custom</h1>
+        <p class="mt-1 text-[13.5px] text-neutral-500">Pilih template dan mahasiswa, isi field tambahan, lalu terbitkan PDF resmi.</p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+        <a href="/admin/surat" class="btn-secondary h-10">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Cetak Surat
+        </a>
+        <a href="/admin/surat/template" class="btn-primary h-10">
+            <span class="material-symbols-outlined text-[18px]">description</span>
+            Kelola Template
+        </a>
+    </div>
+</div>
+
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if not templates %}
+<div class="card flex flex-col items-center justify-center px-5 py-20 text-center">
+    <span class="material-symbols-outlined text-[40px] text-neutral-300">description</span>
+    <p class="mt-3 text-[15px] font-medium text-neutral-800">Belum ada template aktif</p>
+    <p class="mt-1 max-w-md text-[12px] text-neutral-400">Buat template terlebih dahulu sebelum menerbitkan surat custom.</p>
+    <a href="/admin/surat/template/new" class="btn-primary mt-4">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        Buat Template
+    </a>
+</div>
+{% else %}
+
+<!-- Step 1: pilih template & mahasiswa -->
+<form action="/admin/surat/custom" method="GET" class="card mb-4 p-5">
+    <div class="mb-3 flex items-center gap-2">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950 text-[11px] font-semibold text-white">1</span>
+        <h2 class="text-[13.5px] font-semibold text-neutral-950">Pilih Template &amp; Mahasiswa</h2>
+    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Template Surat</label>
+            <select name="template_id" onchange="this.form.submit()" class="input h-10">
+                {% for t in templates %}
+                <option value="{{ t.id }}" {% if template_terpilih and t.id == template_terpilih.id %}selected{% endif %}>
+                    [{{ t.kode }}] {{ t.nama }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Mahasiswa</label>
+            <select name="nim" onchange="this.form.submit()" class="input h-10">
+                <option value="">— Pilih mahasiswa —</option>
+                {% for m in students %}
+                <option value="{{ m.nim }}" {% if mahasiswa_terpilih and m.nim == mahasiswa_terpilih.nim %}selected{% endif %}>
+                    [{{ m.nim }}] {{ m.nama }} — {{ m.program_studi.nama_prodi if m.program_studi else '-' }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</form>
+
+{% if template_terpilih and mahasiswa_terpilih %}
+<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+    <!-- Step 2: detail surat -->
+    <form action="/admin/surat/custom/generate" method="POST" class="card p-5 lg:col-span-2">
+        <div class="mb-4 flex items-center gap-2">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950 text-[11px] font-semibold text-white">2</span>
+            <h2 class="text-[13.5px] font-semibold text-neutral-950">Detail Surat</h2>
+        </div>
+
+        <input type="hidden" name="template_id" value="{{ template_terpilih.id }}">
+        <input type="hidden" name="mahasiswa_id" value="{{ mahasiswa_terpilih.id }}">
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nomor Surat</label>
+                <input type="text" name="nomor_surat" value="{{ nomor_default }}" class="input font-mono">
+                <p class="mt-1 text-[10.5px] text-neutral-400">Otomatis dari format template; bisa diubah manual.</p>
+            </div>
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Tanggal Surat</label>
+                <input type="date" name="tanggal_surat" value="{{ tanggal_hari_ini }}" class="input">
+            </div>
+        </div>
+
+        {% if template_terpilih.custom_fields %}
+        <div class="mt-5 border-t border-neutral-100 pt-4">
+            <h3 class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-500">Field Tambahan Template</h3>
+            <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {% for f in template_terpilih.custom_fields %}
+                <div class="{% if f.tipe == 'textarea' %}sm:col-span-2{% endif %}">
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">
+                        {{ f.label }}{% if f.wajib %} <span class="text-red-500">*</span>{% endif %}
+                    </label>
+                    {% if f.tipe == 'textarea' %}
+                    <textarea name="cf_{{ f.key }}" rows="4" {% if f.wajib %}required{% endif %} class="input resize-y"></textarea>
+                    {% elif f.tipe == 'date' %}
+                    <input type="date" name="cf_{{ f.key }}" {% if f.wajib %}required{% endif %} class="input">
+                    {% else %}
+                    <input type="text" name="cf_{{ f.key }}" {% if f.wajib %}required{% endif %} class="input">
+                    {% endif %}
+                    <p class="mt-1 font-mono text-[10px] text-neutral-400">{{ '{{field.' ~ f.key ~ '}}' }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="mt-5 flex items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+            <span class="text-[11px] text-neutral-400">PDF disimpan privat dan bisa diunduh ulang.</span>
+            <button type="submit" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                Terbitkan PDF
+            </button>
+        </div>
+    </form>
+
+    <!-- Side: ringkasan -->
+    <div class="space-y-4">
+        <div class="card p-5">
+            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Mahasiswa</p>
+            <div class="mt-3 flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-950 text-[13px] font-semibold text-white">
+                    {{ mahasiswa_terpilih.nama[:1]|upper }}
+                </span>
+                <div class="min-w-0">
+                    <p class="truncate text-[13px] font-semibold text-neutral-950">{{ mahasiswa_terpilih.nama }}</p>
+                    <p class="mt-0.5 font-mono text-[11px] text-neutral-400">{{ mahasiswa_terpilih.nim }}</p>
+                </div>
+            </div>
+            <dl class="mt-4 space-y-2 border-t border-neutral-100 pt-3 text-[11.5px]">
+                <div class="flex justify-between gap-3">
+                    <dt class="text-neutral-500">Program Studi</dt>
+                    <dd class="text-right text-neutral-800">{{ mahasiswa_terpilih.program_studi.nama_prodi if mahasiswa_terpilih.program_studi else '-' }}</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-neutral-500">Fakultas</dt>
+                    <dd class="text-right text-neutral-800">{{ mahasiswa_terpilih.program_studi.fakultas if mahasiswa_terpilih.program_studi else '-' }}</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-neutral-500">Semester</dt>
+                    <dd class="text-neutral-800">{{ mahasiswa_terpilih.semester or '-' }}</dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="card p-5">
+            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Template</p>
+            <p class="mt-2 font-mono text-[10.5px] font-semibold text-neutral-500">{{ template_terpilih.kode }}</p>
+            <h3 class="mt-1 text-[13.5px] font-semibold leading-5 text-neutral-950">{{ template_terpilih.judul }}</h3>
+            <p class="mt-1.5 text-[11.5px] text-neutral-500">{{ template_terpilih.nama }}</p>
+            {% if template_terpilih.kategori %}
+            <span class="badge badge-gray mt-3">{{ template_terpilih.kategori }}</span>
+            {% endif %}
+            <a href="/admin/surat/template/{{ template_terpilih.id }}/edit" class="btn-secondary mt-3 h-9 w-full text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+                Edit Template
+            </a>
+        </div>
+    </div>
+</div>
+{% elif template_terpilih %}
+<div class="card flex flex-col items-center justify-center px-5 py-16 text-center">
+    <span class="material-symbols-outlined text-[38px] text-neutral-300">person_search</span>
+    <p class="mt-3 text-[14px] font-medium text-neutral-800">Pilih mahasiswa terlebih dahulu</p>
+    <p class="mt-1 max-w-sm text-[12px] text-neutral-400">Setelah mahasiswa dipilih, form detail surat akan muncul.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

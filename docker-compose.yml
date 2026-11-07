@@ -56,6 +56,9 @@ services:
       - DB_PASS=root
       - DB_NAME=db_autoakademik_nb
       - BOT_WA_NUMBER=${BOT_WA_NUMBER:-6285177450629}
+    volumes:
+      # PDF surat custom disimpan di sini agar tetap ada saat container di-recreate
+      - surat_storage:/app/storage
 
     depends_on:
       mysql_db:
@@ -83,3 +86,4 @@ volumes:
   waha_sessions:
   n8n_data:
   mysql_data:
+  surat_storage:

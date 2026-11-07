@@ -101,3 +101,23 @@ Balas Sapaan  Kirim Data Diri      Balas Belum     Update State           Update
 3. `mahasiswa`: Menyimpan identitas lengkap mahasiswa (NIM, Nama, Prodi, No. HP, `wa_id`).
 4. `session_chat`: Mengelola state percakapan WhatsApp Bot (`Awal`, `Validasi Data Diri`, `Pilih Surat`, `Koreksi Data`).
 5. `permintaan_perbaikan`: Mencatat pesan koreksi data diri dari mahasiswa untuk ditindaklanjuti Admin.
+6. `surat_template`: Master template surat custom (kop, isi, penandatangan, custom field).
+7. `surat_terbit`: Riwayat penerbitan surat custom (snapshot data + lokasi file PDF).
+
+---
+
+## 📝 Fitur Surat Custom (Template + Placeholder)
+
+Admin dapat membuat jenis surat baru tanpa mengubah kode:
+
+1. Buka **Cetak Surat → Master Template Surat** (`/admin/surat/template`).
+2. Buat template: kop, judul, format nomor, paragraf pembuka/isi/penutup, penandatangan, dan custom field.
+3. Gunakan placeholder di isi surat, contoh:
+   - Data mahasiswa: `{{nama}}`, `{{nim}}`, `{{prodi}}`, `{{fakultas}}`, `{{semester}}`, `{{tempat_tanggal_lahir}}`, `{{alamat}}`
+   - Meta surat: `{{nomor_surat}}`, `{{tanggal_surat}}`, `{{tempat_surat}}`
+   - Custom field: `{{field.sk_nomor}}`, `{{field.sk_tanggal}}`
+4. Terbitkan lewat **Cetak Surat → Terbitkan Surat Custom** (`/admin/surat/custom`).
+5. Unduh ulang / batalkan surat lewat **Riwayat Surat** (`/admin/surat/riwayat`).
+
+Template bawaan **BEBAS_AKADEMIK** di-seed otomatis saat aplikasi startup (atau manual: `python scripts/seed_surat_template.py`).
+File PDF custom disimpan di folder privat `storage/surat_custom/` dan hanya bisa diunduh lewat route admin yang terproteksi login.

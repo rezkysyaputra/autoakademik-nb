@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Data Mahasiswa | Admin AutoAkademik-NB{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Data Mahasiswa</h1>
+        <p class="mt-1 text-[13.5px] text-neutral-500">Kelola identitas mahasiswa yang terhubung dengan bot WhatsApp.</p>
+    </div>
+    <button type="button" onclick="openAddStudent()" class="btn-primary h-10 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        Tambah Mahasiswa
+    </button>
+</div>
+
+{% if success %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-800">
+    <span class="material-symbols-outlined text-[19px]">check_circle</span>
+    <span>{{ success }}</span>
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<!-- Table card -->
+<div class="card overflow-hidden">
+    <form action="/admin/mahasiswa" method="GET" class="flex flex-col gap-3 border-b border-neutral-100 p-4 sm:flex-row sm:items-center">
+        <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-neutral-400">search</span>
+            <input type="text" name="q" value="{{ q }}" placeholder="Cari nama atau NIM..."
+                class="input h-10 pl-9">
+        </div>
+        <select name="prodi" onchange="this.form.submit()" class="input h-10 sm:w-[240px]">
+            <option value="">Semua Program Studi</option>
+            {% for prodi in prodi_list %}
+            <option value="{{ prodi.id }}" {% if prodi_filter == prodi.id|string %}selected{% endif %}>{{ prodi.nama_prodi }}</option>
+            {% endfor %}
+        </select>
+        {% if q or prodi_filter %}
+        <a href="/admin/mahasiswa" class="btn-secondary h-10 shrink-0">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if students %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="border-b border-neutral-100 text-[10.5px] font-semibold uppercase tracking-wider text-neutral-500">
+                    <th class="px-5 py-3">NIM</th>
+                    <th class="px-5 py-3">Nama</th>
+                    <th class="px-5 py-3">Program Studi</th>
+                    <th class="px-5 py-3">Smt</th>
+                    <th class="px-5 py-3">No. WhatsApp</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100">
+                {% for item in students %}
+                {% set m = item.object %}
+                <tr class="text-[12.5px] text-neutral-700 transition-colors hover:bg-neutral-50/70">
+                    <td class="whitespace-nowrap px-5 py-4 font-mono text-[12px] text-neutral-600">{{ m.nim }}</td>
+                    <td class="whitespace-nowrap px-5 py-4 font-semibold text-neutral-950">{{ m.nama }}</td>
+                    <td class="whitespace-nowrap px-5 py-4">
+                        <span class="block text-neutral-800">{{ m.program_studi.nama_prodi if m.program_studi else '-' }}</span>
+                        <span class="block text-[10.5px] text-neutral-400">{{ m.program_studi.fakultas if m.program_studi else '' }}</span>
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-4 text-neutral-600">{{ m.semester or '-' }}</td>
+                    <td class="whitespace-nowrap px-5 py-4 font-mono text-[11.5px] text-neutral-600">{{ m.no_hp }}</td>
+                    <td class="whitespace-nowrap px-5 py-4">
+                        {% if item.has_pending_perbaikan %}
+                        <span class="badge badge-amber">Perlu Perbaikan</span>
+                        {% elif m.status_mahasiswa %}
+                        <span class="badge badge-green">Aktif</span>
+                        {% else %}
+                        <span class="badge badge-gray">Nonaktif</span>
+                        {% endif %}
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-4 text-right">
+                        <button type="button"
+                            class="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                            title="Edit data"
+                            data-id="{{ m.id }}"
+                            data-nim="{{ m.nim }}"
+                            data-nama="{{ m.nama }}"
+                            data-tempat-lahir="{{ m.tempat_lahir or '' }}"
+                            data-tanggal-lahir="{{ m.tanggal_lahir.isoformat() if m.tanggal_lahir else '' }}"
+                            data-prodi-id="{{ m.program_studi_id or '' }}"
+                            data-semester="{{ m.semester or '' }}"
+                            data-alamat="{{ m.alamat or '' }}"
+                            data-email="{{ m.email or '' }}"
+                            data-no-hp="{{ m.no_hp }}"
+                            data-wa-id="{{ m.wa_id or '' }}"
+                            data-pending="{{ 'true' if item.has_pending_perbaikan else 'false' }}"
+                            onclick="openEditStudent(this)">
+                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="border-t border-neutral-100 px-5 py-3 text-[11.5px] text-neutral-400">
+        Menampilkan {{ students|length }} mahasiswa{% if q or prodi_filter %} (terfilter){% endif %}.
+    </div>
+    {% else %}
+    <div class="flex flex-col items-center justify-center px-5 py-16 text-center">
+        <span class="material-symbols-outlined text-[38px] text-neutral-300">group_off</span>
+        <p class="mt-3 text-[14px] font-medium text-neutral-800">Tidak ada data mahasiswa</p>
+        <p class="mt-1 max-w-sm text-[12px] text-neutral-400">
+            {% if q or prodi_filter %}Coba ubah kata kunci atau filter program studi.{% else %}Tambahkan mahasiswa untuk mulai menghubungkan bot WhatsApp.{% endif %}
+        </p>
+        {% if q or prodi_filter %}
+        <a href="/admin/mahasiswa" class="btn-secondary mt-4 h-9 text-[12px]">Hapus filter</a>
+        {% else %}
+        <button type="button" onclick="openAddStudent()" class="btn-primary mt-4 h-9 text-[12px]">Tambah Mahasiswa</button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% set pending_wa_ids = students | selectattr('has_pending_perbaikan') | map(attribute='object') | map(attribute='wa_id') | list %}
+{% include "partials/student_modals.html" %}
+{% endblock %}

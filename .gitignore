@@ -27,6 +27,7 @@ ENV/
 
 # Generated files (PDF surat, uploads, logs)
 app/static/surat/
+storage/
 *.log
 
 # Testing / tooling caches

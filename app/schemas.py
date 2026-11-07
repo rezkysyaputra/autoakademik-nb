@@ -22,7 +22,7 @@ class PredictResponse(BaseModel):
 class GeneratePDFRequest(BaseModel):
     nim: Optional[str] = None
     wa_id: Optional[str] = None
-    jenis_surat: Optional[str] = "1"   # 1 Aktif Kuliah, 2 Izin Penelitian, 3 Keterangan, 4 Pelayanan
+    jenis_surat: Optional[str] = None  # 1 Aktif Kuliah, 2 Izin Penelitian, 3 Keterangan Mahasiswa, 4 Pelayanan Administratif
 
 
 # ---------- Sesi Chatbot ----------

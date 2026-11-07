@@ -18,6 +18,7 @@ from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.models import User, ProgramStudi, Mahasiswa, UserRole, SessionChat
 from app.auth import hash_password
+from app.surat_seed import seed_template_bebas_akademik, seed_template_surat_bawaan
 from app.routers import api, auth, mahasiswa, admin
 
 
@@ -57,6 +58,7 @@ def on_startup():
     """Pastikan tabel ada, lalu isi data default kalau DB masih kosong."""
     try:
         Base.metadata.create_all(bind=engine)
+        _migrasi_kolom()
         print("[Startup] Tabel database siap.")
     except Exception as e:
         print(f"[Startup Error] Gagal create tabel: {e}")
@@ -65,6 +67,23 @@ def on_startup():
         _seed_data_default()
     except Exception as e:
         print(f"[Startup Warning] Gagal seed data: {e}")
+
+
+def _migrasi_kolom():
+    """Migrasi ringan untuk DB lama (create_all tidak menambah kolom baru)."""
+    from sqlalchemy import text
+
+    migrasi = [
+        "ALTER TABLE surat_template ADD COLUMN tanda_tangan_path VARCHAR(255) NULL",
+    ]
+    with engine.connect() as koneksi:
+        for perintah in migrasi:
+            try:
+                koneksi.execute(text(perintah))
+                koneksi.commit()
+                print(f"[Startup] Migrasi: {perintah[:52]}...")
+            except Exception:
+                pass  # kolom sudah ada — abaikan
 
 
 def _seed_data_default():
@@ -124,6 +143,12 @@ def _seed_data_default():
         if db.query(SessionChat).filter(SessionChat.wa_id == demo_jid).first() is None:
             db.add(SessionChat(wa_id=demo_jid, state="Awal"))
             db.commit()
+
+        # 6. Template surat custom bawaan (Bebas Akademik + 4 surat bawaan)
+        if seed_template_bebas_akademik(db):
+            print("[Startup] Seed template surat: BEBAS_AKADEMIK.")
+        for kode in seed_template_surat_bawaan(db):
+            print(f"[Startup] Seed template surat bawaan: {kode}.")
 
         print("[Startup] Seed data lengkap.")
     finally:

@@ -1,175 +1,224 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard Mahasiswa | AutoAkademik-NB{% endblock %}
+{% block title %}Beranda | AutoAkademik-NB{% endblock %}
 
 {% block content %}
-<!-- Welcome Header -->
+<!-- Header -->
 <div class="mb-6">
-    <h1 class="font-display-lg text-on-background mb-1">
-        Selamat Datang, <span class="text-primary">{{ mahasiswa.nama if mahasiswa else user.username }}</span> 👋
+    <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">
+        Halo, {{ mahasiswa.nama.split()[0] if mahasiswa else user.username }}
     </h1>
-    <p class="font-body-lg text-on-surface-variant max-w-2xl">
-        Pusat Otomasi Layanan Akademik Kemahasiswaan. Kelola pengajuan surat aktif kuliah, izin penelitian, surat keterangan, dan pelayanan administratif lainnya secara otomatis melalui WhatsApp Bot.
-    </p>
+    <p class="mt-1 text-[13.5px] text-neutral-500">Ajukan surat akademik langsung di sini atau lewat WhatsApp.</p>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Left Column: WhatsApp Action & Automation Nodes -->
-    <div class="lg:col-span-8 space-y-6">
-        
-        <!-- WhatsApp Bot Instruction Card -->
-        <div class="glass-card rounded-xl p-8 relative overflow-hidden group">
-            <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-                <span class="material-symbols-outlined text-[120px]">chat_bubble</span>
-            </div>
-            
-            <div class="relative z-10">
-                <div class="inline-flex items-center gap-2 bg-secondary/10 text-secondary px-3 py-1 rounded-full mb-6 border border-secondary/20">
-                    <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
-                    <span class="font-label-caps uppercase">Asisten Otomatis Aktif</span>
-                </div>
-                
-                <h3 class="font-headline-lg text-on-surface mb-3">Otomasi Layanan Surat Kemahasiswaan</h3>
-                <p class="font-body-lg text-on-surface-variant mb-6 max-w-xl">
-                    Pengajuan berbagai jenis dokumen administratif diproses instan via WhatsApp Bot terintegrasi 2-Stage Naive Bayes.
-                </p>
-
-                <!-- 3 Steps -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                    <div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/30">
-                        <div class="text-primary font-bold text-xl mb-1">01.</div>
-                        <div class="font-label-caps text-on-surface mb-1">KIRIM PESAN</div>
-                        <div class="font-body-sm text-on-surface-variant">Ketik sapaan atau permohonan surat</div>
-                    </div>
-                    <div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/30">
-                        <div class="text-primary font-bold text-xl mb-1">02.</div>
-                        <div class="font-label-caps text-on-surface mb-1">VALIDASI &amp; PILIH</div>
-                        <div class="font-body-sm text-on-surface-variant">Konfirmasi data diri &amp; pilih jenis surat (1-4)</div>
-                    </div>
-                    <div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/30">
-                        <div class="text-primary font-bold text-xl mb-1">03.</div>
-                        <div class="font-label-caps text-on-surface mb-1">TERIMA FILE PDF</div>
-                        <div class="font-body-sm text-on-surface-variant">Bot mengirimkan file PDF surat secara otomatis</div>
-                    </div>
-                </div>
-
-                <a class="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#20bd5c] text-black font-bold px-8 py-4 rounded-full transition-transform active:scale-95 shadow-lg shadow-green-900/20 text-sm"
-                    href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20aktif%20kuliah" target="_blank">
-                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"></path>
-                    </svg>
-                    <span>Ajukan Surat via WhatsApp</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- Catalog Grid of Document Services -->
-        <h4 class="font-title-md text-on-surface pt-2">Layanan Surat Akademik Kemahasiswaan Available:</h4>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="glass-card rounded-xl p-5 node-accent-green">
-                <div class="flex justify-between items-start mb-2">
-                    <span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">description</span>
-                    <span class="bg-secondary/10 text-secondary font-label-caps px-2 py-0.5 rounded border border-secondary/20">OPSI 1</span>
-                </div>
-                <h5 class="font-title-md text-on-surface text-sm font-bold">Surat Keterangan Aktif Kuliah</h5>
-                <p class="font-body-sm text-on-surface-variant text-xs mb-3">Dokumen keaktifan perkuliahan resmi</p>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20aktif%20kuliah" target="_blank" class="text-primary font-label-caps text-xs hover:underline inline-flex items-center gap-1">
-                    <span>AJUKAN OPSI 1</span> &rarr;
-                </a>
-            </div>
-
-            <div class="glass-card rounded-xl p-5 node-accent-indigo">
-                <div class="flex justify-between items-start mb-2">
-                    <span class="material-symbols-outlined text-primary">science</span>
-                    <span class="bg-primary/10 text-primary font-label-caps px-2 py-0.5 rounded border border-primary/20">OPSI 2</span>
-                </div>
-                <h5 class="font-title-md text-on-surface text-sm font-bold">Surat Izin Penelitian &amp; Riset</h5>
-                <p class="font-body-sm text-on-surface-variant text-xs mb-3">Surat izin pengambilan data &amp; observasi</p>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20izin%20penelitian" target="_blank" class="text-primary font-label-caps text-xs hover:underline inline-flex items-center gap-1">
-                    <span>AJUKAN OPSI 2</span> &rarr;
-                </a>
-            </div>
-
-            <div class="glass-card rounded-xl p-5 node-accent-indigo">
-                <div class="flex justify-between items-start mb-2">
-                    <span class="material-symbols-outlined text-primary">badge</span>
-                    <span class="bg-primary/10 text-primary font-label-caps px-2 py-0.5 rounded border border-primary/20">OPSI 3</span>
-                </div>
-                <h5 class="font-title-md text-on-surface text-sm font-bold">Surat Keterangan Mahasiswa</h5>
-                <p class="font-body-sm text-on-surface-variant text-xs mb-3">Surat rujukan status &amp; kelakuan baik</p>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20minta%20surat%20keterangan%20mahasiswa" target="_blank" class="text-primary font-label-caps text-xs hover:underline inline-flex items-center gap-1">
-                    <span>AJUKAN OPSI 3</span> &rarr;
-                </a>
-            </div>
-
-            <div class="glass-card rounded-xl p-5 node-accent-green">
-                <div class="flex justify-between items-start mb-2">
-                    <span class="material-symbols-outlined text-secondary">folder_managed</span>
-                    <span class="bg-secondary/10 text-secondary font-label-caps px-2 py-0.5 rounded border border-secondary/20">OPSI 4</span>
-                </div>
-                <h5 class="font-title-md text-on-surface text-sm font-bold">Pelayanan Administratif Lainnya</h5>
-                <p class="font-body-sm text-on-surface-variant text-xs mb-3">Pengurusan berkas kemahasiswaan terintegrasi</p>
-                <a href="https://wa.me/{{ bot_wa_number if bot_wa_number else '6285177450629' }}?text=halo%20min%20mau%20pelayanan%20administratif" target="_blank" class="text-primary font-label-caps text-xs hover:underline inline-flex items-center gap-1">
-                    <span>AJUKAN OPSI 4</span> &rarr;
-                </a>
-            </div>
-        </div>
+{% if success %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+    <div class="flex items-center gap-2.5 text-[13px] text-green-800">
+        <span class="material-symbols-outlined text-[19px]">check_circle</span>
+        <span>{{ success }}</span>
     </div>
+    {% if request.query_params.get('issued') %}
+    <a href="/mahasiswa/surat/download/{{ request.query_params.get('issued') }}" class="btn-primary h-9 text-[12px]">
+        <span class="material-symbols-outlined text-[16px]">download</span>
+        Unduh PDF
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
 
-    <!-- Right Column: Profile Summary -->
-    <div class="lg:col-span-4 space-y-6">
-        <div class="glass-card rounded-xl p-6 flex flex-col items-center text-center">
-            <div class="relative mb-4">
-                <div class="w-24 h-24 rounded-full border-4 border-surface p-1 bg-primary/20 overflow-hidden flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary text-[50px]">person</span>
-                </div>
-                <div class="absolute bottom-1 right-1 bg-secondary w-5 h-5 rounded-full border-2 border-surface"></div>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <!-- Profil -->
+    <div class="card p-5 lg:col-span-4">
+        <div class="flex items-center gap-3">
+            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-950 text-[17px] font-semibold text-white">
+                {{ (mahasiswa.nama if mahasiswa else user.username)[:1]|upper }}
+            </span>
+            <div class="min-w-0">
+                <p class="truncate text-[15px] font-semibold text-neutral-950">{{ mahasiswa.nama if mahasiswa else user.username }}</p>
+                <p class="mt-0.5 font-mono text-[11.5px] text-neutral-400">{{ mahasiswa.nim if mahasiswa else user.nim }}</p>
             </div>
+        </div>
 
-            <h2 class="font-title-md text-on-surface mb-1">{{ mahasiswa.nama if mahasiswa else user.username }}</h2>
-            <span class="font-label-caps text-primary tracking-widest mb-6">MAHASISWA AKTIF</span>
-
-            {% if mahasiswa %}
-            <div class="w-full space-y-3 text-left border-t border-outline-variant/40 pt-6 font-body-sm">
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">NIM</span>
-                    <span class="text-on-surface font-bold font-mono">{{ mahasiswa.nim }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Program Studi</span>
-                    <span class="text-on-surface font-bold">{{ mahasiswa.program_studi.nama_prodi if mahasiswa.program_studi else '-' }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Semester</span>
-                    <span class="text-on-surface font-bold">Semester {{ mahasiswa.semester }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Tempat, Tgl Lahir</span>
-                    <span class="text-on-surface font-bold text-right">{{ mahasiswa.tempat_lahir or '-' }}, {{ mahasiswa.tanggal_lahir or '-' }}</span>
-                </div>
-                <div class="flex justify-between gap-4">
-                    <span class="text-on-surface-variant shrink-0">Alamat</span>
-                    <span class="text-on-surface font-bold text-right truncate max-w-[160px]">{{ mahasiswa.alamat or '-' }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Email</span>
-                    <span class="text-on-surface font-bold truncate max-w-[160px]">{{ mahasiswa.email or '-' }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">No. HP</span>
-                    <span class="text-secondary font-bold font-mono">{{ mahasiswa.no_hp }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-on-surface-variant">WhatsApp ID</span>
-                    <span class="text-on-surface font-bold font-mono text-[11px] truncate max-w-[160px]">{{ mahasiswa.wa_id or '-' }}</span>
-                </div>
+        <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-neutral-100 pt-4">
+            <div>
+                <dt class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Program Studi</dt>
+                <dd class="mt-1 text-[12.5px] font-medium leading-5 text-neutral-900">{{ mahasiswa.program_studi.nama_prodi if mahasiswa and mahasiswa.program_studi else '-' }}</dd>
             </div>
-            {% endif %}
+            <div>
+                <dt class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Semester</dt>
+                <dd class="mt-1 text-[12.5px] font-medium leading-5 text-neutral-900">{{ mahasiswa.semester or '-' }}</dd>
+            </div>
+            <div>
+                <dt class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Fakultas</dt>
+                <dd class="mt-1 text-[12.5px] font-medium leading-5 text-neutral-900">{{ mahasiswa.program_studi.fakultas if mahasiswa and mahasiswa.program_studi else '-' }}</dd>
+            </div>
+            <div>
+                <dt class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Status</dt>
+                <dd class="mt-1">
+                    {% if mahasiswa and mahasiswa.status_mahasiswa %}
+                    <span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-green-600">
+                        <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span> Aktif
+                    </span>
+                    {% else %}
+                    <span class="text-[12.5px] font-medium text-neutral-400">Nonaktif</span>
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
 
-            <a href="/mahasiswa/profile" class="w-full mt-6 py-2.5 border border-outline-variant rounded-lg font-label-caps text-on-surface hover:bg-surface-container-highest transition-colors text-center block">
-                UBAH PROFIL &amp; PASSWORD
+        <div class="mt-4 flex items-center justify-between rounded-lg border border-neutral-100 bg-neutral-50 px-3.5 py-2.5">
+            <div class="min-w-0">
+                <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">WhatsApp Bot</p>
+                <p class="mt-0.5 truncate font-mono text-[11.5px] text-neutral-700">+{{ bot_wa_number }}</p>
+            </div>
+            <a href="https://wa.me/{{ bot_wa_number }}" target="_blank" rel="noopener"
+                class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 text-green-700 transition-colors hover:bg-green-200" title="Buka WhatsApp Bot">
+                <i class="fa-brands fa-whatsapp text-[17px]"></i>
             </a>
         </div>
+
+        <a href="/mahasiswa/profile" class="btn-secondary mt-3 h-9 w-full text-[12px]">
+            <span class="material-symbols-outlined text-[16px]">person</span>
+            Lihat Profil Lengkap
+        </a>
+    </div>
+
+    <!-- Ajukan surat -->
+    <div class="card p-5 lg:col-span-8">
+        <div class="flex items-start justify-between">
+            <div>
+                <h2 class="text-[14px] font-semibold text-neutral-950">Ajukan Surat</h2>
+                <p class="mt-0.5 text-[12px] text-neutral-500">Pilih jenis surat, PDF langsung terbit.</p>
+            </div>
+            <span class="badge badge-gray">{{ template_list|length }} layanan</span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {% for template in template_list %}
+            <form action="/mahasiswa/surat/generate" method="POST">
+                <input type="hidden" name="template_id" value="{{ template.id }}">
+                <button type="submit" class="group flex w-full items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3.5 text-left transition-colors hover:border-neutral-300 hover:bg-neutral-50">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 transition-colors group-hover:bg-neutral-950 group-hover:text-white">
+                        <span class="material-symbols-outlined text-[19px]">description</span>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate text-[12.5px] font-semibold text-neutral-950">{{ template.nama }}</span>
+                        <span class="mt-0.5 block font-mono text-[10.5px] text-neutral-400">{{ template.kode }} · PDF instan</span>
+                    </span>
+                    <span class="material-symbols-outlined text-[18px] text-neutral-300 transition-colors group-hover:text-neutral-900">chevron_right</span>
+                </button>
+            </form>
+            {% else %}
+            <p class="col-span-full rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center text-[12px] text-neutral-400">
+                Belum ada layanan surat — aktifkan Master Template untuk mahasiswa.
+            </p>
+            {% endfor %}
+        </div>
+
+        <a href="https://wa.me/{{ bot_wa_number }}?text={{ 'halo min mau minta surat aktif kuliah'|urlencode }}" target="_blank" rel="noopener"
+            class="mt-3 flex items-center justify-center gap-2 rounded-xl border border-neutral-200 py-3 text-[12.5px] font-semibold text-neutral-900 transition-colors hover:bg-neutral-50">
+            <i class="fa-brands fa-whatsapp text-[17px] text-green-600"></i>
+            Ajukan lewat WhatsApp Bot
+        </a>
+    </div>
+
+    <!-- Riwayat -->
+    <div class="card overflow-hidden lg:col-span-8">
+        <div class="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+            <h2 class="text-[14px] font-semibold text-neutral-950">Riwayat Surat Saya</h2>
+            <a href="/mahasiswa/surat" class="flex items-center gap-1 text-[12px] font-medium text-neutral-500 transition-colors hover:text-neutral-950">
+                Layanan surat
+                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </a>
+        </div>
+
+        {% if riwayat %}
+        <div class="divide-y divide-neutral-100">
+            {% for surat in riwayat[:5] %}
+            {% set data = surat.data_json or {} %}
+            {% set kanal = data.get('kanal') or 'Web' %}
+            <div class="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-[12.5px] font-semibold text-neutral-900">{{ surat.judul }}</p>
+                    <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-neutral-400">
+                        <span>{{ surat.nomor_surat }}</span>
+                        <span>&middot;</span>
+                        <span>{{ surat.created_at.strftime('%d %b %Y') if surat.created_at else '-' }}</span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    {% if kanal == 'WhatsApp' %}
+                    <span class="badge badge-green">WhatsApp</span>
+                    {% else %}
+                    <span class="badge badge-blue">Web</span>
+                    {% endif %}
+                    <a href="/mahasiswa/surat/download/{{ surat.id }}" class="btn-secondary h-8 px-2.5 text-[11.5px]">
+                        <span class="material-symbols-outlined text-[15px]">download</span>
+                        Unduh
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="flex flex-col items-center justify-center px-5 py-12 text-center">
+            <span class="material-symbols-outlined text-[34px] text-neutral-300">history</span>
+            <p class="mt-2 text-[13px] font-medium text-neutral-700">Belum ada surat</p>
+            <p class="mt-1 text-[11.5px] text-neutral-400">Surat yang Anda ajukan akan muncul di sini.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Ajukan koreksi -->
+    <div class="card p-5 lg:col-span-4">
+        <h2 class="text-[14px] font-semibold text-neutral-950">Ajukan Koreksi Data</h2>
+        <p class="mt-0.5 text-[12px] text-neutral-500">Admin akan meninjau perubahan Anda.</p>
+
+        {% if koreksi_terakhir %}
+        <div class="mt-3 flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+            <span class="material-symbols-outlined text-[16px] text-neutral-400">info</span>
+            <div class="min-w-0">
+                <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Status terakhir</p>
+                <p class="mt-0.5 text-[11.5px] text-neutral-600">
+                    {% if koreksi_terakhir.status.value == 'pending' %}
+                    <span class="badge badge-amber mt-1">Menunggu tinjauan</span>
+                    {% else %}
+                    <span class="badge badge-green mt-1">Sudah ditindaklanjuti</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        <form action="/mahasiswa/koreksi" method="POST" class="mt-4 space-y-3">
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Data yang dikoreksi</label>
+                <select name="data_field" class="input h-10">
+                    <option value="Nama">Nama</option>
+                    <option value="NIM">NIM</option>
+                    <option value="Tempat Tanggal Lahir">Tempat / Tanggal Lahir</option>
+                    <option value="Program Studi">Program Studi</option>
+                    <option value="Semester">Semester</option>
+                    <option value="Alamat">Alamat</option>
+                    <option value="Email">Email</option>
+                    <option value="No. HP">No. HP</option>
+                </select>
+            </div>
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Data yang benar</label>
+                <textarea name="data_benar" rows="4" required placeholder="Tuliskan data yang benar..." class="input resize-none"></textarea>
+            </div>
+            <button type="submit" class="btn-primary h-10 w-full text-[12.5px]">
+                <span class="material-symbols-outlined text-[17px]">send</span>
+                Kirim Permintaan
+            </button>
+        </form>
     </div>
 </div>
 {% endblock %}

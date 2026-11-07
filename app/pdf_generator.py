@@ -20,6 +20,10 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 
 
+from app import branding
+from app.surat_service import _kop_dengan_logo
+
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_SURAT_DIR = os.path.join(BASE_DIR, "app", "static", "surat")
 os.makedirs(STATIC_SURAT_DIR, exist_ok=True)
@@ -57,24 +61,31 @@ def generate_surat_pdf(data_mahasiswa: dict, jenis_surat: str = "1") -> tuple[st
     )
     gaya = getSampleStyleSheet()
 
-    gaya_kop_univ = ParagraphStyle("KopUniv", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=14, alignment=TA_CENTER, textColor=colors.HexColor("#1E3A8A"), leading=18)
-    gaya_kop_sub = ParagraphStyle("KopSub", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_CENTER, textColor=colors.HexColor("#4B5563"), leading=14)
-    gaya_judul = ParagraphStyle("Judul", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=13, alignment=TA_CENTER, textColor=colors.HexColor("#111827"), spaceAfter=2, leading=16)
-    gaya_nomor = ParagraphStyle("Nomor", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_CENTER, textColor=colors.HexColor("#374151"), spaceAfter=15, leading=14)
-    gaya_isiteks = ParagraphStyle("Isi", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_JUSTIFY, textColor=colors.HexColor("#1F2937"), leading=15, spaceAfter=10)
-    gaya_label_tabel = ParagraphStyle("LabelTbl", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=10, textColor=colors.HexColor("#374151"), leading=14)
-    gaya_nilai_tabel = ParagraphStyle("NilaiTbl", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, textColor=colors.HexColor("#111827"), leading=14)
-    gaya_ttd = ParagraphStyle("TTD", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_LEFT, textColor=colors.HexColor("#1F2937"), leading=14)
+    gaya_kop_univ = ParagraphStyle("KopUniv", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=14, alignment=TA_CENTER, textColor=colors.black, leading=18)
+    gaya_kop_sub = ParagraphStyle("KopSub", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_CENTER, textColor=colors.black, leading=14)
+    gaya_judul = ParagraphStyle("Judul", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=13, alignment=TA_CENTER, textColor=colors.black, spaceAfter=2, leading=16)
+    gaya_nomor = ParagraphStyle("Nomor", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_CENTER, textColor=colors.black, spaceAfter=15, leading=14)
+    gaya_isiteks = ParagraphStyle("Isi", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_JUSTIFY, textColor=colors.black, leading=15, spaceAfter=10)
+    gaya_label_tabel = ParagraphStyle("LabelTbl", parent=gaya["Normal"], fontName="Helvetica-Bold", fontSize=10, textColor=colors.black, leading=14)
+    gaya_nilai_tabel = ParagraphStyle("NilaiTbl", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, textColor=colors.black, leading=14)
+    gaya_ttd = ParagraphStyle("TTD", parent=gaya["Normal"], fontName="Helvetica", fontSize=10, alignment=TA_LEFT, textColor=colors.black, leading=14)
 
     cerita = []
 
-    # 1. KOP SURAT
-    cerita.append(Paragraph("KEMENTERIAN PENDIDIKAN, KEBUDAYAAN, RISET, DAN TEKNOLOGI", gaya_kop_sub))
-    cerita.append(Paragraph("UNIVERSITAS AUTOAKADEMIK INDONESIA", gaya_kop_univ))
-    cerita.append(Paragraph(f"{fakultas.upper()}", gaya_kop_sub))
-    cerita.append(Paragraph("Jl. Perintis Kemerdekaan KM. 10 Makassar 90245 | Website: autoakademik.ac.id", gaya_kop_sub))
+    # 1. KOP SURAT (logo kampus di kiri kalau sudah diunggah admin)
+    paragraf_kop = [
+        Paragraph("KEMENTERIAN PENDIDIKAN, KEBUDAYAAN, RISET, DAN TEKNOLOGI", gaya_kop_sub),
+        Paragraph("UNIVERSITAS AUTOAKADEMIK INDONESIA", gaya_kop_univ),
+        Paragraph(f"{fakultas.upper()}", gaya_kop_sub),
+        Paragraph("Jl. Perintis Kemerdekaan KM. 10 Makassar 90245 | Website: autoakademik.ac.id", gaya_kop_sub),
+    ]
+    path_logo = branding.path_logo()
+    if path_logo:
+        cerita.append(_kop_dengan_logo(path_logo, paragraf_kop))
+    else:
+        cerita.extend(paragraf_kop)
     cerita.append(Spacer(1, 8))
-    cerita.append(HRFlowable(width="100%", thickness=2, color=colors.HexColor("#1E3A8A"), spaceAfter=15))
+    cerita.append(HRFlowable(width="100%", thickness=2, color=colors.black, spaceAfter=15))
 
     # 2. JUDUL & NOMOR SURAT
     nomor_surat = f"B/{kode_surat}/{nim}/UN.AUTO/{datetime.now().strftime('%Y')}"
@@ -120,7 +131,7 @@ def generate_surat_pdf(data_mahasiswa: dict, jenis_surat: str = "1") -> tuple[st
         ["", Paragraph("a.n. Dekan,<br/>Wakil Dekan Bidang Akademik", gaya_ttd)],
         ["", Spacer(1, 35)],
         ["", Paragraph("<b>Dr. Ir. H. Muhammad Arifin, M.T.</b><br/>NIP. 19780312 200501 1 002", gaya_ttd)],
-        ["", Paragraph("<font color='#059669'><i>[Dokumen ini telah disahkan secara digital oleh AutoAkademik-NB System]</i></font>", gaya_stempel)],
+        ["", Paragraph("<i>[Dokumen ini telah disahkan secara digital oleh AutoAkademik-NB System]</i>", gaya_stempel)],
     ]
     tabel_ttd_layout = Table(tabel_ttd, colWidths=[250, 225])
     tabel_ttd_layout.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))

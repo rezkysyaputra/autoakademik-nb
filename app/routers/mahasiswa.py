@@ -1,20 +1,25 @@
 """Router portal Mahasiswa (memerlukan sesi login):
-- Dashboard (info singkat + kontak bot WhatsApp)
-- Profil (ganti password)
-- Layanan surat (generate PDF langsung)
+- Dashboard (profil, katalog surat, riwayat, form koreksi data)
+- Profil (data akademik & info akun)
+- Layanan surat (generate PDF langsung + riwayat + unduh)
 """
 
 import os
 from fastapi import APIRouter, Depends, Request, Form, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Mahasiswa
-from app.auth import require_user, hash_password, verify_password
+from app.models import (
+    Mahasiswa, PermintaanPerbaikan, PerbaikanStatus,
+    SessionChat, SuratTerbit,
+)
+from app.auth import require_user
 from app.config import settings
-from app.pdf_generator import generate_surat_pdf
+from app.models import SuratTemplate
+from app.surat_history import catat_surat_template
+from app.surat_service import generate_custom_pdf, nomor_surat_otomatis
 
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,24 +49,115 @@ def _data_surat(mahasiswa) -> dict:
     }
 
 
+def _template_mahasiswa(db: Session) -> list[SuratTemplate]:
+    """Master template aktif yang bisa diajukan mahasiswa lewat portal."""
+    return (
+        db.query(SuratTemplate)
+        .filter(SuratTemplate.aktif.is_(True), SuratTemplate.untuk_mahasiswa.is_(True))
+        .order_by(SuratTemplate.id.asc())
+        .all()
+    )
+
+
+def _riwayat_surat(db: Session, mahasiswa) -> list[SuratTerbit]:
+    """Riwayat surat milik mahasiswa (maksimal 20 terbaru)."""
+    if not mahasiswa:
+        return []
+    return (
+        db.query(SuratTerbit)
+        .filter(SuratTerbit.mahasiswa_id == mahasiswa.id)
+        .order_by(SuratTerbit.created_at.desc(), SuratTerbit.id.desc())
+        .limit(20)
+        .all()
+    )
+
+
+def _boleh_unduh(surat: SuratTerbit, user, mahasiswa) -> bool:
+    """Cek apakah user berhak mengunduh surat ini."""
+    if mahasiswa and surat.mahasiswa_id == mahasiswa.id:
+        return True
+    data = surat.data_json or {}
+    nim_surat = (data.get("mahasiswa") or {}).get("nim")
+    return bool(user.nim and nim_surat and nim_surat == user.nim)
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)):
-    """Halaman utama: info mahasiswa + nomor bot WhatsApp."""
+    """Halaman utama: profil, katalog surat, riwayat, dan form koreksi."""
     user = require_user(request, db)
+    mahasiswa = _ambil_profil(user, db)
+    koreksi_terakhir = None
+    if mahasiswa and mahasiswa.wa_id:
+        koreksi_terakhir = (
+            db.query(PermintaanPerbaikan)
+            .filter(PermintaanPerbaikan.wa_id == mahasiswa.wa_id)
+            .order_by(PermintaanPerbaikan.created_at.desc(), PermintaanPerbaikan.id.desc())
+            .first()
+        )
+
     return templates.TemplateResponse(
         request=request,
         name="mahasiswa/dashboard.html",
         context={
             "user": user,
-            "mahasiswa": _ambil_profil(user, db),
+            "mahasiswa": mahasiswa,
             "bot_wa_number": settings.BOT_WA_NUMBER,
+            "template_list": _template_mahasiswa(db),
+            "riwayat": _riwayat_surat(db, mahasiswa),
+            "koreksi_terakhir": koreksi_terakhir,
+            "success": request.query_params.get("success"),
+            "error": request.query_params.get("error"),
         },
+    )
+
+
+@router.post("/koreksi")
+def ajukan_koreksi(
+    request: Request,
+    data_field: str = Form("Nama"),
+    data_benar: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """Catat permintaan koreksi data dari portal mahasiswa."""
+    user = require_user(request, db)
+    mahasiswa = _ambil_profil(user, db)
+    if not mahasiswa:
+        return RedirectResponse(
+            url="/mahasiswa/dashboard?error=Data+mahasiswa+tidak+ditemukan!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    isi = (data_benar or "").strip()
+    if len(isi) < 3:
+        return RedirectResponse(
+            url="/mahasiswa/dashboard?error=Tuliskan+data+yang+benar+minimal+3+karakter!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    wa_id = mahasiswa.wa_id or mahasiswa.nim
+    label = (data_field or "Data").strip().upper()
+    db.add(PermintaanPerbaikan(
+        wa_id=wa_id,
+        pesan_perbaikan=f"[{label}] {isi}",
+        status=PerbaikanStatus.pending,
+    ))
+
+    sesi = db.query(SessionChat).filter(SessionChat.wa_id == wa_id).first()
+    if sesi:
+        sesi.state = "Koreksi Data"
+    else:
+        db.add(SessionChat(wa_id=wa_id, state="Koreksi Data"))
+
+    db.commit()
+    return RedirectResponse(
+        url="/mahasiswa/dashboard?success=Permintaan+koreksi+data+berhasil+dikirim!",
+        status_code=status.HTTP_303_SEE_OTHER,
     )
 
 
 @router.get("/profile", response_class=HTMLResponse)
 def halaman_profil(request: Request, db: Session = Depends(get_db)):
-    """Halaman profil + form ganti password."""
+    """Halaman profil data akademik & info akun."""
     user = require_user(request, db)
     return templates.TemplateResponse(
         request=request,
@@ -75,44 +171,20 @@ def halaman_profil(request: Request, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/profile/change-password")
-def ganti_password(
-    request: Request,
-    old_password: str = Form(...),
-    new_password: str = Form(...),
-    db: Session = Depends(get_db),
-):
-    """Ganti password akun (wajib isi password lama)."""
-    user = require_user(request, db)
-    if not verify_password(old_password, user.password):
-        return RedirectResponse(
-            url="/mahasiswa/profile?error=Password+lama+salah!",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    if len(new_password) < 6:
-        return RedirectResponse(
-            url="/mahasiswa/profile?error=Password+baru+minimal+6+karakter!",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    user.password = hash_password(new_password)
-    db.commit()
-    return RedirectResponse(
-        url="/mahasiswa/profile?success=Password+berhasil+diperbarui!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
 @router.get("/surat", response_class=HTMLResponse)
 def halaman_surat(request: Request, db: Session = Depends(get_db)):
     """Halaman form generate PDF langsung oleh mahasiswa."""
     user = require_user(request, db)
+    mahasiswa = _ambil_profil(user, db)
     return templates.TemplateResponse(
         request=request,
         name="mahasiswa/surat.html",
         context={
             "user": user,
-            "mahasiswa": _ambil_profil(user, db),
+            "mahasiswa": mahasiswa,
             "bot_wa_number": settings.BOT_WA_NUMBER,
+            "template_list": _template_mahasiswa(db),
+            "riwayat": _riwayat_surat(db, mahasiswa),
             "success": request.query_params.get("success"),
             "error": request.query_params.get("error"),
         },
@@ -122,10 +194,10 @@ def halaman_surat(request: Request, db: Session = Depends(get_db)):
 @router.post("/surat/generate")
 def generate_surat_mahasiswa(
     request: Request,
-    jenis_surat: str = Form("1"),
+    template_id: int = Form(...),
     db: Session = Depends(get_db),
 ):
-    """Generate PDF surat untuk mahasiswa yang sedang login."""
+    """Terbitkan PDF surat dari master template untuk mahasiswa yang login."""
     user = require_user(request, db)
     if not user.nim:
         return RedirectResponse(
@@ -138,8 +210,70 @@ def generate_surat_mahasiswa(
             url="/mahasiswa/surat?error=Data+mahasiswa+tidak+ditemukan+di+database!",
             status_code=status.HTTP_303_SEE_OTHER,
         )
-    generate_surat_pdf(_data_surat(mahasiswa), jenis_surat=jenis_surat)
+
+    template = (
+        db.query(SuratTemplate)
+        .filter(
+            SuratTemplate.id == template_id,
+            SuratTemplate.aktif.is_(True),
+            SuratTemplate.untuk_mahasiswa.is_(True),
+        )
+        .first()
+    )
+    if not template:
+        return RedirectResponse(
+            url="/mahasiswa/surat?error=Template+surat+tidak+ditemukan+atau+tidak+aktif!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    nomor = nomor_surat_otomatis(db, template)
+    nama_file, path_file = generate_custom_pdf(
+        template, _data_surat(mahasiswa),
+        custom_fields={}, nomor_surat=nomor, tanggal_surat=None,
+    )
+    surat = catat_surat_template(
+        db,
+        mahasiswa,
+        template,
+        nomor,
+        nama_file,
+        path_file,
+        issued_by=user.id,
+        kanal="Web",
+    )
+    db.commit()
+    db.refresh(surat)
+
     return RedirectResponse(
-        url="/mahasiswa/surat?success=Dokumen+berhasil+diterbitkan!+Silakan+hubungi+Admin+untuk+mengunduh.",
+        url=(
+            f"/mahasiswa/surat?success=Dokumen+berhasil+diterbitkan!&issued={surat.id}"
+        ),
         status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/surat/download/{surat_id}")
+def download_surat_mahasiswa(
+    request: Request,
+    surat_id: int,
+    db: Session = Depends(get_db),
+):
+    """Unduh PDF surat milik mahasiswa yang sedang login."""
+    user = require_user(request, db)
+    mahasiswa = _ambil_profil(user, db)
+    surat = db.query(SuratTerbit).filter(SuratTerbit.id == surat_id).first()
+    if not surat or not _boleh_unduh(surat, user, mahasiswa):
+        return RedirectResponse(
+            url="/mahasiswa/surat?error=Surat+tidak+ditemukan!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if not surat.file_path or not os.path.exists(surat.file_path):
+        return RedirectResponse(
+            url="/mahasiswa/surat?error=File+PDF+tidak+ditemukan+di+server!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    return FileResponse(
+        surat.file_path,
+        media_type="application/pdf",
+        filename=surat.file_name,
     )

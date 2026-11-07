@@ -1,116 +1,132 @@
 {% extends "base.html" %}
 
-{% block title %}Cetak Surat Akademik | Admin AutoAkademik-NB{% endblock %}
+{% block title %}Cetak Surat | Admin AutoAkademik-NB{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-
-    <!-- Section Header -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <h2 class="font-headline-lg text-on-background">Cetak &amp; Generasi Surat Akademik</h2>
-            <p class="text-on-surface-variant font-body-lg">Penerbitan dokumen resmi surat keterangan mahasiswa secara langsung via Terminal Admin.</p>
-        </div>
+<!-- Header -->
+<div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-[30px] font-bold leading-tight tracking-[-0.035em] text-neutral-950">Cetak Surat</h1>
+        <p class="mt-1 text-[13.5px] text-neutral-500">Terbitkan surat akademik bawaan langsung dari panel admin.</p>
     </div>
+    <a href="/admin/surat/riwayat" class="btn-secondary h-10 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">history</span>
+        Surat Terbit
+    </a>
+</div>
 
-    {% if success %}
-    <div class="p-4 rounded-lg bg-secondary-container/20 border border-secondary-container/40 text-secondary font-body-sm flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <span class="material-symbols-outlined text-[24px]">check_circle</span>
-            <div>
-                <span class="font-bold block">{{ success }}</span>
-                {% if pdf_url %}
-                <span class="text-xs opacity-90">File PDF: {{ pdf_name }}</span>
-                {% endif %}
-            </div>
-        </div>
-        {% if pdf_url %}
-        <a href="{{ pdf_url }}" target="_blank" download class="px-4 py-2 bg-secondary text-on-secondary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-md">
-            <span class="material-symbols-outlined text-sm">download</span>
-            <span>Unduh Document PDF</span>
+{% if success %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+    <div class="flex items-center gap-2.5 text-[13px] text-green-800">
+        <span class="material-symbols-outlined text-[19px]">check_circle</span>
+        <span>{{ success }}</span>
+    </div>
+    <div class="flex items-center gap-2">
+        {% if issued %}
+        <a href="/admin/surat/download/{{ issued }}" class="btn-primary h-9 text-[12px]">
+            <span class="material-symbols-outlined text-[16px]">download</span>
+            Unduh PDF
         </a>
         {% endif %}
+        <a href="/admin/surat/riwayat" class="btn-secondary h-9 text-[12px]">Lihat Riwayat</a>
     </div>
-    {% endif %}
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+    <span class="material-symbols-outlined text-[19px]">error</span>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
 
-    {% if error %}
-    <div class="p-4 rounded-lg bg-error-container/30 border border-error-container text-error font-body-sm flex items-center gap-3">
-        <span class="material-symbols-outlined text-[20px]">warning</span>
-        <span>{{ error }}</span>
-    </div>
-    {% endif %}
+<form action="/admin/surat/generate" method="POST" class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+    <!-- Form -->
+    <div class="card p-5 lg:col-span-2">
+        <div>
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Mahasiswa <span class="text-red-500">*</span></label>
+            <select name="nim" required class="input h-11">
+                <option value="" disabled {% if not students %}selected{% endif %}>Pilih mahasiswa</option>
+                {% for mhs in students %}
+                <option value="{{ mhs.nim }}">{{ mhs.nim }} — {{ mhs.nama }}{% if mhs.program_studi %} · {{ mhs.program_studi.nama_prodi }}{% endif %}</option>
+                {% endfor %}
+            </select>
+            {% if not students %}
+            <p class="mt-1.5 text-[11px] text-amber-600">Belum ada data mahasiswa. Tambahkan mahasiswa terlebih dahulu.</p>
+            {% endif %}
+        </div>
 
-    <!-- Admin Generator Card -->
-    <div class="glass-card rounded-xl p-8 max-w-3xl">
-        <div class="flex items-center gap-3 mb-6 pb-4 border-b border-outline-variant/40">
-            <span class="p-3 bg-primary/10 text-primary rounded-xl">
-                <span class="material-symbols-outlined text-2xl">print</span>
-            </span>
-            <div>
-                <h3 class="font-title-md text-on-surface font-bold">Form Generasi Document Surat Resmi</h3>
-                <p class="font-body-sm text-on-surface-variant">Pilih Mahasiswa dan Jenis Surat yang akan diterbitkan oleh sistem AutoAkademik-NB</p>
+        <div class="mt-5">
+            <p class="mb-2 block text-[11.5px] font-semibold text-neutral-700">Jenis Surat</p>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {% for jenis in jenis_surat_list %}
+                <label class="group relative flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-white p-3.5 transition-colors hover:border-neutral-300 has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-50">
+                    <input type="radio" name="jenis_surat" value="{{ jenis.kode }}" class="mt-0.5 h-4 w-4 border-neutral-300 text-neutral-950 focus:ring-neutral-900" {% if loop.first %}checked{% endif %}>
+                    <span class="min-w-0">
+                        <span class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-neutral-500">{{ jenis.icon }}</span>
+                            <span class="text-[12.5px] font-semibold text-neutral-950">{{ jenis.judul }}</span>
+                        </span>
+                        <span class="mt-1 block text-[11px] leading-4 text-neutral-500">{{ jenis.deskripsi }}</span>
+                        <span class="mt-1.5 inline-block font-mono text-[10px] font-semibold text-neutral-400">{{ jenis.singkat }} · PDF instan</span>
+                    </span>
+                </label>
+                {% endfor %}
             </div>
         </div>
 
-        <form action="/admin/surat/generate" method="POST" class="space-y-6">
-            <div>
-                <label class="font-label-caps text-on-surface-variant uppercase block mb-2 font-bold">1. Pilih Mahasiswa *</label>
-                <select name="nim" required class="w-full px-4 py-3 bg-surface-container-lowest border border-outline-variant/60 rounded-lg text-on-surface text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">-- Pilih Mahasiswa (NIM &amp; Nama) --</option>
-                    {% for m in students %}
-                    <option value="{{ m.nim }}">
-                        [{{ m.nim }}] {{ m.nama }} - {{ m.program_studi.nama_prodi if m.program_studi else '-' }} (Sem {{ m.semester }})
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div>
-                <label class="font-label-caps text-on-surface-variant uppercase block mb-2 font-bold">2. Pilih Jenis Surat *</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    
-                    <label class="relative flex items-start p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest cursor-pointer hover:border-primary transition-all">
-                        <input type="radio" name="jenis_surat" value="1" checked class="mt-1 text-primary focus:ring-primary">
-                        <div class="ml-3">
-                            <span class="font-bold text-on-surface text-sm block">Surat Keterangan Aktif Kuliah</span>
-                            <span class="text-xs text-on-surface-variant">Keterangan aktif perkuliahan semester berjalan</span>
-                        </div>
-                    </label>
-
-                    <label class="relative flex items-start p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest cursor-pointer hover:border-primary transition-all">
-                        <input type="radio" name="jenis_surat" value="2" class="mt-1 text-primary focus:ring-primary">
-                        <div class="ml-3">
-                            <span class="font-bold text-on-surface text-sm block">Surat Izin Penelitian &amp; Riset</span>
-                            <span class="text-xs text-on-surface-variant">Surat pengantar izin riset / observasi</span>
-                        </div>
-                    </label>
-
-                    <label class="relative flex items-start p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest cursor-pointer hover:border-primary transition-all">
-                        <input type="radio" name="jenis_surat" value="3" class="mt-1 text-primary focus:ring-primary">
-                        <div class="ml-3">
-                            <span class="font-bold text-on-surface text-sm block">Surat Keterangan Mahasiswa</span>
-                            <span class="text-xs text-on-surface-variant">Keterangan status &amp; kelakuan baik</span>
-                        </div>
-                    </label>
-
-                    <label class="relative flex items-start p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest cursor-pointer hover:border-primary transition-all">
-                        <input type="radio" name="jenis_surat" value="4" class="mt-1 text-primary focus:ring-primary">
-                        <div class="ml-3">
-                            <span class="font-bold text-on-surface text-sm block">Pelayanan Administratif</span>
-                            <span class="text-xs text-on-surface-variant">Pengurusan administrasi kemahasiswaan</span>
-                        </div>
-                    </label>
-
-                </div>
-            </div>
-
-            <div class="pt-4 border-t border-outline-variant/40 flex justify-end">
-                <button type="submit" class="px-8 py-3 bg-primary text-on-primary font-bold font-label-caps rounded-lg hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-lg shadow-primary/20 text-sm">
-                    <span class="material-symbols-outlined">picture_as_pdf</span>
-                    <span>Generasi &amp; Terbitkan PDF</span>
-                </button>
-            </div>
-        </form>
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-4">
+            <button type="submit" class="btn-primary {% if not students %}cursor-not-allowed opacity-50{% endif %}" {% if not students %}disabled{% endif %}>
+                <span class="material-symbols-outlined text-[18px]">print</span>
+                Terbitkan PDF
+            </button>
+            <span class="text-[11px] text-neutral-400">Surat langsung tercatat di riwayat dengan kanal Web.</span>
+        </div>
     </div>
-</div>
+
+    <!-- Side -->
+    <div class="space-y-4">
+        <div class="card p-5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-[13px] font-semibold text-neutral-950">Surat Custom</h2>
+                <span class="badge badge-gray">{{ custom_templates|length }}</span>
+            </div>
+            <p class="mt-1.5 text-[12px] leading-5 text-neutral-500">
+                Gunakan master template untuk surat dengan isi dan nomor khusus.
+            </p>
+            {% if custom_templates %}
+            <div class="mt-3 space-y-1.5">
+                {% for template in custom_templates[:3] %}
+                <a href="/admin/surat/custom?template_id={{ template.id }}" class="flex items-center justify-between rounded-lg border border-neutral-100 px-3 py-2 text-[11.5px] text-neutral-700 transition-colors hover:border-neutral-200 hover:bg-neutral-50">
+                    <span class="truncate">{{ template.nama }}</span>
+                    <span class="material-symbols-outlined text-[16px] text-neutral-400">chevron_right</span>
+                </a>
+                {% endfor %}
+            </div>
+            <a href="/admin/surat/custom" class="btn-secondary mt-3 h-9 w-full text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">description</span>
+                Terbitkan Surat Custom
+            </a>
+            {% else %}
+            <a href="/admin/surat/template/new" class="btn-secondary mt-3 h-9 w-full text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                Buat Template
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="card p-5">
+            <h2 class="text-[13px] font-semibold text-neutral-950">Total Surat Terbit</h2>
+            <p class="mt-3 text-[30px] font-bold leading-none tracking-tight text-neutral-950">{{ jumlah_riwayat }}</p>
+            <p class="mt-1.5 text-[11.5px] text-neutral-400">Dokumen tercatat di seluruh kanal.</p>
+            <a href="/admin/surat/riwayat" class="btn-secondary mt-3 h-9 w-full text-[12px]">Buka Riwayat</a>
+        </div>
+
+        <div class="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+            <p class="flex items-start gap-2 text-[11.5px] leading-5 text-neutral-500">
+                <span class="material-symbols-outlined text-[16px] text-neutral-400">info</span>
+                <span>PDF disimpan di server. Unduh ulang kapan saja dari halaman Surat Terbit.</span>
+            </p>
+        </div>
+    </div>
+</form>
 {% endblock %}

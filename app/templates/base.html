@@ -4,217 +4,365 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}AutoAkademik-NB{% endblock %}</title>
-    <!-- Tailwind CSS CDN -->
+
+    <!-- Tailwind CSS + Inter + Material Symbols -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <!-- Google Fonts Inter & Material Symbols Outlined -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Tailwind config: palet terang (light mode) -->
-    <script id="tailwind-config">
+    <script>
         tailwind.config = {
-            darkMode: "class",
             theme: {
                 extend: {
                     colors: {
-                        "outline": "#73768a",
-                        "inverse-surface": "#2f3033",
-                        "surface-dim": "#dcd9d8",
-                        "surface": "#fcf8f8",
-                        "on-background": "#1c1b1c",
-                        "surface-container": "#f0eded",
-                        "primary-container": "#3f51b5",
-                        "on-surface": "#1c1b1c",
-                        "primary": "#3f51b5",
-                        "error": "#ba1a1a",
-                        "secondary-container": "#00a572",
-                        "outline-variant": "#c5c5d4",
-                        "surface-tint": "#3f51b5",
-                        "surface-container-highest": "#e5e2e1",
-                        "surface-container-low": "#f7f3f3",
-                        "surface-variant": "#e5e2e1",
-                        "background": "#fcf8f8",
-                        "surface-bright": "#fff8f8",
+                        ink: "#0a0a0a",
+                        canvas: "#ffffff",
+                        soft: "#f5f5f5",
+                        line: "#e5e5e5",
+                        muted: "#737373",
+
+                        /* Alias kompatibilitas untuk template lama / halaman yang belum ditulis ulang */
+                        primary: "#0a0a0a",
                         "on-primary": "#ffffff",
-                        "secondary": "#00805c",
-                        "on-error": "#ffffff",
-                        "surface-container-high": "#eae7e7",
-                        "surface-container-lowest": "#ffffff",
-                        "error-container": "#ffdada",
-                        "on-secondary-container": "#ffffff",
-                        "on-tertiary": "#ffffff",
-                        "on-error-container": "#410002",
-                        "secondary-fixed-dim": "#00805c",
-                        "tertiary-fixed": "#ffdad7",
-                        "on-primary-fixed": "#00105c",
-                        "tertiary": "#b41521",
+                        "primary-container": "#171717",
                         "on-primary-container": "#ffffff",
-                        "on-tertiary-container": "#ffffff",
+                        secondary: "#16a34a",
                         "on-secondary": "#ffffff",
-                        "primary-fixed-dim": "#3f51b5",
-                        "on-tertiary-fixed-variant": "#930013",
-                        "primary-fixed": "#dee0ff",
-                        "on-secondary-fixed-variant": "#005236",
-                        "tertiary-container": "#b41521",
-                        "secondary-fixed": "#6ffbbe",
-                        "on-surface-variant": "#454652",
-                        "inverse-primary": "#bac3ff",
-                        "on-secondary-fixed": "#002113",
-                        "inverse-on-surface": "#f4f0ef",
-                        "on-primary-fixed-variant": "#293ca0",
-                        "on-tertiary-fixed": "#410004",
-                        "tertiary-fixed-dim": "#ffb3ad"
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "2xl": "1rem",
-                        "full": "9999px"
-                    },
-                    spacing: {
-                        "gutter": "24px",
-                        "container-max": "1440px",
-                        "margin-desktop": "40px",
-                        "margin-mobile": "16px",
-                        "unit": "4px"
+                        "secondary-container": "#dcfce7",
+                        "on-secondary-container": "#15803d",
+                        tertiary: "#2563eb",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#dbeafe",
+                        "on-tertiary-container": "#1d4ed8",
+                        error: "#dc2626",
+                        "on-error": "#ffffff",
+                        "error-container": "#fee2e2",
+                        "on-error-container": "#991b1b",
+                        background: "#ffffff",
+                        "on-background": "#171717",
+                        surface: "#ffffff",
+                        "on-surface": "#171717",
+                        "on-surface-variant": "#737373",
+                        "surface-container": "#fafafa",
+                        "surface-container-low": "#fafafa",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#f5f5f5",
+                        "surface-container-highest": "#f0f0f0",
+                        outline: "#a3a3a3",
+                        "outline-variant": "#e5e5e5",
                     },
                     fontFamily: {
-                        "sans": ["Inter", "sans-serif"]
-                    }
-                }
-            }
-        }
+                        sans: ["Inter", "system-ui", "sans-serif"],
+                    },
+                    boxShadow: {
+                        card: "0 1px 2px rgba(0,0,0,0.04)",
+                        soft: "0 10px 35px rgba(0,0,0,0.07)",
+                    },
+                },
+            },
+        };
     </script>
+
     <style>
+        :root {
+            --ink: #0a0a0a;
+            --line: #e5e5e5;
+            --muted: #737373;
+        }
+
         body {
-            background-color: #fcf8f8;
-            color: #1c1b1c;
-            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #171717;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .font-display-lg { font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; }
-        .font-headline-lg { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; }
-        .font-headline-lg-mobile { font-size: 22px; line-height: 30px; font-weight: 600; }
-        .font-title-md { font-size: 18px; line-height: 26px; font-weight: 600; }
-        .font-body-lg { font-size: 15px; line-height: 22px; font-weight: 400; }
-        .font-body-sm { font-size: 13px; line-height: 18px; font-weight: 400; }
-        .font-label-caps { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+        .font-display-lg { font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: -0.035em; }
+        .font-headline-lg { font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -0.03em; }
+        .font-headline-lg-mobile { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+        .font-title-md { font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+        .font-body-lg { font-size: 15px; line-height: 23px; font-weight: 400; }
+        .font-body-sm { font-size: 13px; line-height: 19px; font-weight: 400; }
+        .font-label-caps { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 
-        .glass-card {
-            background: rgba(255, 255, 255, 0.75);
-            backdrop-filter: blur(12px);
-            border: 1px solid #e5e2e1;
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        .card {
+            background: #ffffff;
+            border: 1px solid #e5e5e5;
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
         }
-        .glass-header {
-            background: rgba(252, 248, 248, 0.85);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid #e5e2e1;
+
+        .card-hover { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+        .card-hover:hover {
+            border-color: #d4d4d4;
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.05);
+            transform: translateY(-1px);
         }
-        .node-accent-indigo { border-left: 4px solid #3f51b5; }
-        .node-accent-green { border-left: 4px solid #00a572; }
-        .node-accent-red { border-left: 4px solid #b41521; }
+
+        .input {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #e5e5e5;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+            line-height: 20px;
+            color: #171717;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+        .input::placeholder { color: #a3a3a3; }
+        .input:focus {
+            outline: none;
+            border-color: #0a0a0a;
+            box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
+        }
+        .input:disabled, .input[readonly] { background: #fafafa; color: #525252; }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #0a0a0a;
+            color: #ffffff;
+            border: 1px solid #0a0a0a;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        .btn-primary:hover { background: #262626; border-color: #262626; }
+        .btn-primary:active { transform: scale(.985); }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #ffffff;
+            color: #171717;
+            border: 1px solid #e5e5e5;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            transition: background .18s ease, border-color .18s ease, transform .12s ease;
+        }
+        .btn-secondary:hover { background: #fafafa; border-color: #d4d4d4; }
+        .btn-secondary:active { transform: scale(.985); }
+
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: transparent;
+            color: #525252;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background .18s ease, color .18s ease;
+        }
+        .btn-ghost:hover { background: #f5f5f5; color: #171717; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border-radius: 9999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            line-height: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-green { background: #dcfce7; color: #15803d; }
+        .badge-blue { background: #dbeafe; color: #1d4ed8; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #b91c1c; }
+        .badge-gray { background: #f5f5f5; color: #525252; }
+        .badge-black { background: #0a0a0a; color: #ffffff; }
+
+        .glass-card { background: #ffffff; border: 1px solid #e5e5e5; border-radius: 14px; }
+        .glass-header { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid #e5e5e5; }
+
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
         }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c5c5d4; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+
+        .grid-pattern {
+            background-image:
+                linear-gradient(to right, rgba(0,0,0,0.055) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0,0,0,0.055) 1px, transparent 1px);
+            background-size: 62px 62px;
+        }
+
+        .page-enter { animation: pageEnter .35s ease both; }
+        /* Hanya fade — transform di sini membuat position:fixed (modal) relatif
+           terhadap container, sehingga backdrop modal tidak menutup layar penuh. */
+        @keyframes pageEnter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
     </style>
 </head>
-<body class="antialiased overflow-hidden bg-background text-on-background">
+<body class="bg-white text-neutral-900">
 
-    {% if user %}
-    <div class="flex h-screen w-full">
-        <!-- Sidebar Navigation (Full Indonesian) -->
-        <aside class="w-64 h-screen fixed left-0 top-0 bg-surface-container-low border-r border-outline-variant z-40 hidden md:flex flex-col py-6">
-            <div class="px-6 mb-8">
-                <h1 class="font-headline-lg-mobile text-primary tracking-tight font-bold">AutoAkademik</h1>
-                <p class="font-label-caps text-on-surface-variant opacity-70 mt-0.5">
-                    {% if user.role.value == 'admin' %}TERMINAL ADMIN{% else %}PORTAL MAHASISWA{% endif %}
-                </p>
+{% if user %}
+<div class="min-h-screen">
+    <!-- Mobile overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 z-40 hidden bg-black/30 md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[264px] -translate-x-full flex-col border-r border-neutral-200 bg-white px-3 py-5 transition-transform duration-200 md:translate-x-0">
+        <!-- Brand -->
+        <a href="{% if user.role.value == 'admin' %}/admin/dashboard{% else %}/mahasiswa/dashboard{% endif %}" class="mb-8 flex items-center gap-3 px-2">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white shadow-sm">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">school</span>
+            </span>
+            <span class="min-w-0">
+                <span class="block truncate text-[16px] font-semibold tracking-tight text-neutral-950">AutoAkademik</span>
+                <span class="block text-[11px] font-medium text-neutral-500">Naive Bayes · n8n</span>
+            </span>
+        </a>
+
+        <!-- Navigation -->
+        <nav class="flex-1 space-y-1 overflow-y-auto custom-scrollbar">
+            {% if user.role.value == 'admin' %}
+            <a href="/admin/dashboard" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path == '/admin/dashboard' %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path == '/admin/dashboard' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="/admin/mahasiswa" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path.startswith('/admin/mahasiswa') %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path.startswith('/admin/mahasiswa') %}style="font-variation-settings: 'FILL' 1;"{% endif %}>group</span>
+                <span>Data Mahasiswa</span>
+            </a>
+            <a href="/admin/perbaikan" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path.startswith('/admin/perbaikan') %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path.startswith('/admin/perbaikan') %}style="font-variation-settings: 'FILL' 1;"{% endif %}>manage_accounts</span>
+                <span>Permintaan Perbaikan</span>
+            </a>
+            <a href="/admin/surat/template" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path.startswith('/admin/surat/template') %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path.startswith('/admin/surat/template') %}style="font-variation-settings: 'FILL' 1;"{% endif %}>description</span>
+                <span>Master Template</span>
+            </a>
+            {% set di_surat_bawaan = request.url.path.startswith('/admin/surat') and not request.url.path.startswith('/admin/surat/template') %}
+            <a href="/admin/surat/riwayat" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if di_surat_bawaan %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if di_surat_bawaan %}style="font-variation-settings: 'FILL' 1;"{% endif %}>history</span>
+                <span>Surat Terbit</span>
+            </a>
+            <a href="/admin/chat" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path.startswith('/admin/chat') %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path.startswith('/admin/chat') %}style="font-variation-settings: 'FILL' 1;"{% endif %}>forum</span>
+                <span>Sesi Chat Bot</span>
+            </a>
+            {% else %}
+            <a href="/mahasiswa/dashboard" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] transition-colors {% if request.url.path == '/mahasiswa/dashboard' %}bg-neutral-100 font-semibold text-neutral-950{% else %}font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" {% if request.url.path == '/mahasiswa/dashboard' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>dashboard</span>
+                <span>Beranda</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <!-- User footer -->
+        <div class="mt-4 border-t border-neutral-200 pt-4">
+            {% set nama_tampil = (mahasiswa.nama if (mahasiswa is defined and mahasiswa) else user.username) %}
+            <div class="flex items-center gap-3 px-2">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-[12px] font-semibold text-white">
+                    {{ nama_tampil[:1]|upper }}
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-[13px] font-semibold text-neutral-900">
+                        {% if user.role.value == 'admin' %}Admin Akademik{% else %}{{ nama_tampil }}{% endif %}
+                    </p>
+                    <p class="truncate text-[11px] text-neutral-500">
+                        {% if user.role.value == 'admin' %}Administrator{% else %}Mahasiswa{% if user.nim %} · {{ user.nim }}{% endif %}{% endif %}
+                    </p>
+                </div>
             </div>
+            <a href="/logout" class="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-950" title="Keluar">
+                <span class="material-symbols-outlined text-[20px]">logout</span>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
 
-            <nav class="flex-1 space-y-1">
+    <!-- Main area -->
+    <div class="flex min-h-screen flex-col md:pl-[264px]">
+        <!-- Topbar -->
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-200 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-10">
+            <button type="button" onclick="toggleSidebar()" class="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 md:hidden" aria-label="Buka menu">
+                <span class="material-symbols-outlined text-[22px]">menu</span>
+            </button>
+
+            {% if user.role.value == 'admin' %}
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[20px] text-neutral-400">monitoring</span>
+                <span class="text-[13px] font-medium text-neutral-500">Panel Admin</span>
+            </div>
+            {% else %}
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[20px] text-neutral-400">waving_hand</span>
+                <span class="text-[13px] font-medium text-neutral-500">Portal Mahasiswa</span>
+            </div>
+            {% endif %}
+
+            <div class="ml-auto flex items-center gap-2">
                 {% if user.role.value == 'admin' %}
-                <a href="/admin/dashboard" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/dashboard' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/dashboard' %}font-variation-settings: 'FILL' 1;{% endif %}">group</span>
-                    <span class="font-label-caps">Data Mahasiswa</span>
-                </a>
-                <a href="/admin/surat" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/surat' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/surat' %}font-variation-settings: 'FILL' 1;{% endif %}">print</span>
-                    <span class="font-label-caps">Cetak Surat</span>
-                </a>
-                <a href="/admin/accounts" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/admin/accounts' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/admin/accounts' %}font-variation-settings: 'FILL' 1;{% endif %}">manage_accounts</span>
-                    <span class="font-label-caps">Kelola Akun</span>
+                <a href="/admin/perbaikan" class="relative rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900" title="Permintaan perbaikan">
+                    <span class="material-symbols-outlined text-[21px]">notifications</span>
+                    <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-neutral-900"></span>
                 </a>
                 {% else %}
-                <a href="/mahasiswa/dashboard" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/dashboard' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/dashboard' %}font-variation-settings: 'FILL' 1;{% endif %}">dashboard</span>
-                    <span class="font-label-caps">Dashboard</span>
-                </a>
-                <a href="/mahasiswa/surat" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/surat' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/surat' %}font-variation-settings: 'FILL' 1;{% endif %}">description</span>
-                    <span class="font-label-caps">Layanan Surat</span>
-                </a>
-                <a href="/mahasiswa/profile" class="flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all active:scale-95 {% if request.url.path == '/mahasiswa/profile' %} bg-secondary-container text-on-secondary-container font-semibold {% else %} text-on-surface-variant hover:bg-surface-container-highest {% endif %}">
-                    <span class="material-symbols-outlined" style="{% if request.url.path == '/mahasiswa/profile' %}font-variation-settings: 'FILL' 1;{% endif %}">person</span>
-                    <span class="font-label-caps">Profil &amp; Keamanan</span>
+                <a href="/mahasiswa/profile" class="relative rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900" title="Profil">
+                    <span class="material-symbols-outlined text-[21px]">notifications</span>
                 </a>
                 {% endif %}
-            </nav>
-
-
-
-            <div class="border-t border-outline-variant pt-3 space-y-1">
-                <div class="px-4 py-2 flex items-center justify-between">
-                    <div class="overflow-hidden">
-                        <p class="font-body-sm font-bold text-on-surface truncate">{{ user.username }}</p>
-                        <span class="font-label-caps text-[9px] text-primary uppercase">{{ user.role.value }}</span>
-                    </div>
-                    <a href="/logout" class="text-on-surface-variant hover:text-error transition-colors" title="Keluar">
-                        <span class="material-symbols-outlined text-[20px]">logout</span>
-                    </a>
-                </div>
             </div>
-        </aside>
+        </header>
 
-        <!-- Main Content Area -->
-        <main class="md:ml-64 min-h-screen relative flex-1 flex flex-col bg-background">
-            <!-- Header Bar -->
-            <header class="sticky top-0 z-30 flex justify-between items-center w-full px-6 md:px-8 h-16 glass-header">
-                <div class="flex items-center gap-4">
-                    <h2 class="font-headline-lg-mobile font-bold text-primary">
-                        {% if user.role.value == 'admin' %}Terminal Admin{% else %}Portal Mahasiswa{% endif %}
-                    </h2>
-                </div>
-                <div class="flex items-center space-x-4">
-                </div>
-            </header>
-
-            <!-- Scrollable Content Canvas -->
-            <section class="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-8 space-y-8">
+        <!-- Page content -->
+        <main class="flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+            <div class="page-enter mx-auto w-full max-w-[1400px]">
                 {% block content %}{% endblock %}
-            </section>
-
-            <!-- Footer -->
-            <footer class="h-10 border-t border-outline-variant/30 flex items-center justify-center bg-surface-container-lowest">
-                <p class="text-[10px] font-label-caps text-on-surface-variant tracking-widest opacity-50">
-                    &copy; 2026 AUTOAKADEMIK-NB &bull; LAYANAN AKADEMIK KEMAHASISWAAN
-                </p>
-            </footer>
+            </div>
         </main>
-    </div>
-    {% else %}
-    <!-- Public Page (Login) -->
-    <main class="flex-grow flex items-center justify-center min-h-screen bg-background p-4">
-        {% block public_content %}{% endblock %}
-    </main>
-    {% endif %}
 
-    {% block scripts %}{% endblock %}
+        <footer class="border-t border-neutral-100 px-6 py-4">
+            <p class="text-center text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+                © 2026 AutoAkademik-NB · Layanan Akademik Kemahasiswaan
+            </p>
+        </footer>
+    </div>
+</div>
+{% else %}
+<main class="min-h-screen">
+    {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        if (!sidebar || !overlay) return;
+        const open = !sidebar.classList.contains('-translate-x-full');
+        sidebar.classList.toggle('-translate-x-full', open);
+        overlay.classList.toggle('hidden', open);
+    }
+</script>
+
+{% block scripts %}{% endblock %}
 </body>
 </html>
