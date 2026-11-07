@@ -88,6 +88,9 @@ def _migrasi_kolom():
 
 def _seed_data_default():
     """Seed 3 program studi, akun admin, akun + profil mahasiswa demo, sesi chatbot."""
+    # Logo kampus bawaan (logo UHO) → storage/branding kalau belum ada upload
+    _seed_logo_default()
+
     db = SessionLocal()
     try:
         # 1. Program Studi default
@@ -110,7 +113,12 @@ def _seed_data_default():
             print("[Startup] Seed akun admin (admin/admin123) — ganti setelah deploy!")
 
         # 3. Akun Mahasiswa default (NIM 210101001)
-        if db.query(User).filter(User.username == "210101001").first() is None:
+        #    Hanya di-seed kalau benar-benar kosong — jangan ganggu data dummy.
+        if (
+            db.query(Mahasiswa).count() == 0
+            and db.query(User).filter(User.role == UserRole.mahasiswa).count() == 0
+            and db.query(User).filter(User.username == "210101001").first() is None
+        ):
             db.add(User(
                 username="210101001",
                 password=hash_password("mahasiswa123"),
@@ -120,14 +128,19 @@ def _seed_data_default():
             db.commit()
             print("[Startup] Seed akun mahasiswa demo (210101001/mahasiswa123).")
 
-        # 4. Profil Mahasiswa default
-        if db.query(Mahasiswa).filter(Mahasiswa.nim == "210101001").first() is None:
+        # 4. Profil Mahasiswa default (jalur ini hanya menyala saat DB kosong)
+        prodi_demo = db.query(ProgramStudi).filter(ProgramStudi.nama_prodi == "Teknik Informatika").first()
+        if (
+            prodi_demo
+            and db.query(User).filter(User.username == "210101001").first() is not None
+            and db.query(Mahasiswa).filter(Mahasiswa.nim == "210101001").first() is None
+        ):
             db.add(Mahasiswa(
                 nim="210101001",
                 nama="Muh. Rezky Syaputra",
                 tempat_lahir="Makassar",
                 tanggal_lahir=date(2002, 5, 15),
-                program_studi_id=1,
+                program_studi_id=prodi_demo.id,
                 semester=6,
                 alamat="Jl. Perintis Kemerdekaan KM 10, Makassar",
                 email="rezky@student.ac.id",
@@ -138,9 +151,12 @@ def _seed_data_default():
             db.commit()
         # else: jangan overwrite wa_id — admin/user bisa sudah update ke JID sebenarnya
 
-        # 5. Sesi chatbot default untuk LID demo
+        # 5. Sesi chatbot default untuk LID demo (hanya saat DB masih kosong)
         demo_jid = "203950867378424@lid"
-        if db.query(SessionChat).filter(SessionChat.wa_id == demo_jid).first() is None:
+        if (
+            db.query(Mahasiswa).filter(Mahasiswa.nim == "210101001").first() is not None
+            and db.query(SessionChat).filter(SessionChat.wa_id == demo_jid).first() is None
+        ):
             db.add(SessionChat(wa_id=demo_jid, state="Awal"))
             db.commit()
 
@@ -153,6 +169,22 @@ def _seed_data_default():
         print("[Startup] Seed data lengkap.")
     finally:
         db.close()
+
+
+def _seed_logo_default():
+    """Copy logo kampus bawaan (repo: app/static/branding/logo_uho.png) ke
+    storage/branding (volume) kalau admin belum mengunggah logo."""
+    import shutil
+
+    from app.branding import BRANDING_DIR, path_logo
+
+    if path_logo():
+        return
+    sumber = os.path.join(BASE_DIR, "static", "branding", "logo_uho.png")
+    if os.path.exists(sumber):
+        os.makedirs(BRANDING_DIR, exist_ok=True)
+        shutil.copy(sumber, os.path.join(BRANDING_DIR, "logo_kampus.default.png"))
+        print("[Startup] Logo kampus bawaan disalin ke storage/branding.")
 
 
 @app.get("/")

@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from typing import List, Optional
 from urllib.parse import quote_plus
 
-from fastapi import APIRouter, Depends, Request, Form, status
+from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_
@@ -930,30 +930,9 @@ def generate_surat_admin(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    prodi_nama = mahasiswa.program_studi.nama_prodi if mahasiswa.program_studi else "Teknik Informatika"
-    fakultas_nama = mahasiswa.program_studi.fakultas if mahasiswa.program_studi else "Fakultas Teknik"
-    data_mahasiswa = {
-        "nim": mahasiswa.nim,
-        "nama": mahasiswa.nama,
-        "prodi": prodi_nama,
-        "fakultas": fakultas_nama,
-        "semester": str(mahasiswa.semester or 6),
-        "tempat_lahir": mahasiswa.tempat_lahir or "Makassar",
-        "tanggal_lahir": str(mahasiswa.tanggal_lahir or "15 Mei 2002"),
-        "alamat": mahasiswa.alamat or "-",
-    }
-    url_relatif, nama_file = generate_surat_pdf(data_mahasiswa, jenis_surat=jenis_surat)
-    surat = catat_surat_bawaan(
-        db,
-        mahasiswa,
-        jenis_surat,
-        url_relatif,
-        nama_file,
-        issued_by=admin.id,
-        kanal="Web",
+    surat = terbitkan_surat_bawaan(
+        db, mahasiswa, jenis_surat, issued_by=admin.id, kanal="Web",
     )
-    db.commit()
-    db.refresh(surat)
     return RedirectResponse(
         url=(
             f"/admin/surat?success=Dokumen+Surat+NIM+{mahasiswa.nim}"
@@ -1203,6 +1182,118 @@ def update_template(
     db.commit()
     return RedirectResponse(
         url="/admin/surat/template?success=Template+surat+berhasil+diperbarui!",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+def _simpan_upload_gambar(file_bytes: bytes, nama_file: str, prefix: str) -> str:
+    """Simpan upload gambar via app.branding (raise ValueError bila tak valid)."""
+    from app.branding import simpan_gambar
+
+    return simpan_gambar(file_bytes, nama_file, prefix)
+
+
+@router.get("/surat/template/{template_id}/ttd")
+def pratinjau_tanda_tangan(request: Request, template_id: int, db: Session = Depends(get_db)):
+    """Sajikan gambar tanda tangan template untuk pratinjau admin."""
+    require_admin(request, db)
+    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
+    if not template or not template.tanda_tangan_path or not os.path.exists(template.tanda_tangan_path):
+        return Response(status_code=404)
+    return FileResponse(template.tanda_tangan_path)
+
+
+@router.post("/surat/template/{template_id}/upload-ttd")
+def upload_tanda_tangan(
+    request: Request,
+    template_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    """Unggah gambar tanda tangan untuk master template (PNG/JPG, maks 2 MB)."""
+    require_admin(request, db)
+    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
+    if not template:
+        return RedirectResponse(
+            url="/admin/surat/template?error=Template+tidak+ditemukan!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    try:
+        path = _simpan_upload_gambar(file.file.read(), file.filename or "ttd.png", f"ttd_{template_id}.")
+    except ValueError as e:
+        return RedirectResponse(
+            url=f"/admin/surat/template/{template_id}/edit?error={quote_plus(str(e))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    template.tanda_tangan_path = path
+    db.commit()
+    return RedirectResponse(
+        url=f"/admin/surat/template/{template_id}/edit?success=Gambar+tanda+tangan+tersimpan!",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/surat/template/{template_id}/hapus-ttd")
+def hapus_tanda_tangan(
+    request: Request,
+    template_id: int,
+    db: Session = Depends(get_db),
+):
+    """Hapus gambar tanda tangan template."""
+    require_admin(request, db)
+    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
+    if template and template.tanda_tangan_path and os.path.exists(template.tanda_tangan_path):
+        try:
+            os.remove(template.tanda_tangan_path)
+        except OSError:
+            pass
+    if template:
+        template.tanda_tangan_path = None
+        db.commit()
+    return RedirectResponse(
+        url=f"/admin/surat/template/{template_id}/edit?success=Gambar+tanda+tangan+dihapus!",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/branding/logo")
+def unggah_logo_kampus(
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    """Unggah logo kampus global untuk kop surat (PNG/JPG, maks 2 MB)."""
+    require_admin(request, db)
+    try:
+        _simpan_upload_gambar(file.file.read(), file.filename or "logo.png", "logo_kampus.")
+    except ValueError as e:
+        return RedirectResponse(
+            url=f"/admin/surat/template?error={quote_plus(str(e))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    return RedirectResponse(
+        url="/admin/surat/template?success=Logo+kampus+tersimpan!",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/branding/logo")
+def pratinjau_logo_kampus(request: Request, db: Session = Depends(get_db)):
+    """Sajikan file logo untuk pratinjau di panel admin (butuh login admin)."""
+    require_admin(request, db)
+    path = branding.path_logo()
+    if not path or not os.path.exists(path):
+        return Response(status_code=404)
+    return FileResponse(path)
+
+
+@router.post("/branding/logo/hapus")
+def hapus_logo_kampus(request: Request, db: Session = Depends(get_db)):
+    """Hapus logo kampus global."""
+    require_admin(request, db)
+    branding.hapus_logo()
+    return RedirectResponse(
+        url="/admin/surat/template?success=Logo+kampus+dihapus!",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 

@@ -50,13 +50,21 @@ def _data_surat(mahasiswa) -> dict:
 
 
 def _template_mahasiswa(db: Session) -> list[SuratTemplate]:
-    """Master template aktif yang bisa diajukan mahasiswa lewat portal."""
-    return (
+    """Master template aktif yang bisa diajukan mahasiswa lewat portal.
+
+    Template dengan custom field WAJIB tidak ikut — penerbitan portal
+    satu-klik tanpa form, jadi field wajib harus diisi admin via
+    "Terbitkan Surat Custom"."""
+    daftar = (
         db.query(SuratTemplate)
         .filter(SuratTemplate.aktif.is_(True), SuratTemplate.untuk_mahasiswa.is_(True))
         .order_by(SuratTemplate.id.asc())
         .all()
     )
+    return [
+        t for t in daftar
+        if not any(f.get("wajib") for f in (t.custom_fields or []) if isinstance(f, dict))
+    ]
 
 
 def _riwayat_surat(db: Session, mahasiswa) -> list[SuratTerbit]:

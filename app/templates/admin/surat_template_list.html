@@ -28,6 +28,33 @@
 </div>
 {% endif %}
 
+<!-- Branding kop surat -->
+<div class="card mb-4 flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
+    <div class="flex items-center gap-4">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white">
+            <img src="/admin/branding/logo" alt="Logo kampus" class="max-h-[56px] max-w-[56px] object-contain"
+                onerror="this.parentElement.innerHTML='<span class=&quot;material-symbols-outlined text-[24px] text-neutral-300&quot;>image</span>'">
+        </div>
+        <div>
+            <h2 class="text-[13.5px] font-semibold text-neutral-950">Logo Kampus (Kop Surat)</h2>
+            <p class="mt-0.5 text-[12px] text-neutral-500">Dipakai di kiri kop semua surat. PNG/JPG, maks 2 MB.</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-2">
+        <form action="/admin/branding/logo" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+            <input type="file" name="file" accept=".png,.jpg,.jpeg" required
+                class="text-[11px] text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-[11px] file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200">
+            <button type="submit" class="btn-primary h-9 px-3 text-[12px]">
+                <span class="material-symbols-outlined text-[15px]">upload</span>
+                Unggah
+            </button>
+        </form>
+        <form action="/admin/branding/logo/hapus" method="POST" onsubmit="return confirm('Hapus logo kampus?')">
+            <button type="submit" class="btn-secondary h-9 px-3 text-[12px]">Hapus</button>
+        </form>
+    </div>
+</div>
+
 {% if templates %}
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
     {% for template in templates %}
