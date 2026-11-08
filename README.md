@@ -35,6 +35,34 @@ python -m uvicorn app.main:app --reload --port 8000
 
 ### 📍 Pilihan 2: Full-Stack Docker (Bot WhatsApp Aktif)
 
+#### **Langkah 0: Buat File `.env`** (wajib, tidak ikut di repo)
+Buat file `.env` di root project:
+
+```env
+# Nomor WhatsApp yang dipakai sebagai bot (format internasional tanpa +)
+BOT_WA_NUMBER=62812xxxxxxxxx
+
+# Secret JWT sesi login web — WAJIB ganti ke nilai acak sendiri!
+SECRET_KEY=ganti-dengan-string-acak-panjang
+# false = HTTP lokal (http://localhost); true hanya jika sudah pakai HTTPS/domain
+SECURE_COOKIE=false
+
+# Gateway WAHA (nilai bawaan cukup untuk server internal/LAN)
+WAHA_API_KEY=admin
+WAHA_DASHBOARD_USERNAME=admin
+WAHA_DASHBOARD_PASSWORD=admin
+WHATSAPP_DASHBOARD_USERNAME=admin
+WHATSAPP_DASHBOARD_PASSWORD=admin
+WHATSAPP_SWAGGER_USERNAME=admin
+WHATSAPP_SWAGGER_PASSWORD=admin
+WHATSAPP_SWAGGER_ENABLED=true
+WHATSAPP_SWAGGER_NO_PASSWORD=true
+WAHA_DASHBOARD_ENABLED=true
+WAHA_SECURITY_MODE=none
+```
+
+> Tanpa file `.env` ini, `docker compose up` akan gagal (service `waha` menuntut `env_file`).
+
 #### **Langkah 1: Jalankan Container**
 ```bash
 docker compose up -d --build
