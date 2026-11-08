@@ -191,6 +191,8 @@ def nomor_surat_otomatis(db, template) -> str:
 
     from app.models import SuratTerbit
 
+    # Nomor cetak pakai waktu WIB (TZ=Asia/Jakarta), filter DB pakai UTC
+    # karena kolom created_at tersimpan dalam waktu UTC (MySQL container).
     tahun = datetime.now().year
     jumlah = (
         db.query(SuratTerbit)
@@ -199,7 +201,7 @@ def nomor_surat_otomatis(db, template) -> str:
                 SuratTerbit.template_id == template.id,
                 SuratTerbit.template_kode == getattr(template, "kode", ""),
             ),
-            func.year(SuratTerbit.created_at) == tahun,
+            func.year(SuratTerbit.created_at) == datetime.utcnow().year,
         )
         .count()
     )

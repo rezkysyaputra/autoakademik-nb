@@ -282,15 +282,18 @@ def dashboard_admin(request: Request, db: Session = Depends(get_db)):
     """Ringkasan layanan: statistik, tren surat, distribusi sesi, surat terbaru."""
     admin = require_admin(request, db)
 
+    # Tampilan (sapaan) pakai waktu WIB (container di-set TZ=Asia/Jakarta),
+    # perbandingan ke kolom created_at DB pakai UTC karena MySQL container menyimpan UTC.
     sekarang = datetime.now()
+    waktu_db = datetime.utcnow()
     hari_ini = date.today()
     awal_tren = hari_ini - timedelta(days=6)
 
     total_surat_bulan = (
         db.query(SuratTerbit)
         .filter(
-            func.year(SuratTerbit.created_at) == sekarang.year,
-            func.month(SuratTerbit.created_at) == sekarang.month,
+            func.year(SuratTerbit.created_at) == waktu_db.year,
+            func.month(SuratTerbit.created_at) == waktu_db.month,
         )
         .count()
     )

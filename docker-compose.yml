@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # 1. WAHA WhatsApp Gateway
   waha:
@@ -50,6 +48,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - TZ=Asia/Jakarta
       - DB_HOST=mysql_db
       - DB_PORT=3306
       - DB_USER=root
