@@ -8,16 +8,12 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.metrics import accuracy_score, classification_report
 
-# Dynamic path resolution
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR = os.path.join(BASE_DIR, "models")
 DATASET_PATH = os.path.join(MODELS_DIR, "dataset_chatbot_layanan_administrasi_akademik_500.csv")
 
-# ==========================================
-# 1. TEXT PREPROCESSING PIPELINE
-# ==========================================
+# ---------- 1. Preprocessing ----------
 
-# Kamus normalisasi kata tidak baku
 NORMALISASI = {
     "gk": "tidak",
     "ga": "tidak",
@@ -31,14 +27,11 @@ NORMALISASI = {
 }
 
 def cleaning(text: str) -> str:
-    """Membersihkan teks dari URL, Emoji, angka, dan karakter non-alfabet."""
+    """Membersihkan teks: lowercase, hapus URL/emoji/angka/karakter non-alfabet."""
     if not isinstance(text, str):
         return ""
-    # Case folding
     text = text.lower()
-    # Menghapus URL
     text = re.sub(r"http\S+|www\S+", "", text)
-    # Menghapus emoji
     emoji_pattern = re.compile(
         "["
         "\U0001F600-\U0001F64F"
@@ -55,9 +48,7 @@ def cleaning(text: str) -> str:
         flags=re.UNICODE
     )
     text = emoji_pattern.sub(r"", text)
-    # Menghapus angka dan karakter selain huruf
     text = re.sub(r"[^a-zA-Z\s]", "", text)
-    # Menghapus spasi berlebih
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 
@@ -71,10 +62,9 @@ def preprocess_text(text: str) -> str:
     cleaned = cleaning(text)
     return normalisasi_kata(cleaned)
 
-# ==========================================
-# 2. TRAINING MODEL 1 (sapaan, pengajuan_surat, unknown)
-# ==========================================
+# ---------- 2. Training Model 1 (intent utama) ----------
 def train_model1(df: pd.DataFrame):
+    """Train & simpan Model 1 (intent utama: sapaan/pengajuan_surat/unknown)."""
     print("\n--- Training Model 1 (Intent Pengguna) ---")
     intents1 = ["sapaan", "pengajuan_surat", "unknown"]
     df_sub = df[df["intent"].isin(intents1)].reset_index(drop=True)
@@ -105,10 +95,9 @@ def train_model1(df: pd.DataFrame):
     print(f"Saved Model 1 -> {path_model}")
     print(f"Saved Vectorizer 1 -> {path_vec}")
 
-# ==========================================
-# 3. TRAINING MODEL 2 (konfirmasi, koreksi_data)
-# ==========================================
+# ---------- 3. Training Model 2 (validasi data) ----------
 def train_model2(df: pd.DataFrame):
+    """Train & simpan Model 2 (validasi data: konfirmasi/koreksi_data)."""
     print("\n--- Training Model 2 (Validasi Data Diri) ---")
     intents2 = ["konfirmasi", "koreksi_data"]
     df_sub = df[df["intent"].isin(intents2)].reset_index(drop=True)

@@ -1,14 +1,4 @@
-"""Model ORM (SQLAlchemy) + enum.
-
-Tabel:
-- program_studi: daftar program studi + fakultas
-- users: akun login (admin / mahasiswa)
-- mahasiswa: profil mahasiswa + wa_id (JID untuk chatbot)
-- session_chat: state mesin chatbot per wa_id (primary key = wa_id)
-- permintaan_perbaikan: catatan permintaan perbaikan data dari WA
-- surat_template: master template surat custom (kop, isi, pejabat, custom field)
-- surat_terbit: riwayat penerbitan surat custom (snapshot data + file PDF)
-"""
+"""Model ORM (SQLAlchemy) + enum role/status."""
 
 import enum
 from sqlalchemy import (
@@ -111,13 +101,10 @@ class PermintaanPerbaikan(Base):
 
 
 class SuratTemplate(Base):
-    """Master template surat custom yang dikelola admin.
+    """Master template surat: kop, isi ber-placeholder, penandatangan, custom field.
 
-    Isi surat mendukung placeholder: {{nama}}, {{nim}}, {{prodi}}, {{fakultas}},
-    {{semester}}, {{tempat_lahir}}, {{tanggal_lahir}}, {{alamat}}, {{email}},
-    {{no_hp}}, {{nomor_surat}}, {{tanggal_surat}}, {{tempat_surat}},
-    {{penandatangan_nama}}, {{penandatangan_nip}}, {{penandatangan_pangkat_gol}},
-    {{penandatangan_jabatan}}, dan custom field {{field.<key>}}.
+    Placeholder lihat surat_service.build_context: data diri, meta surat
+    ({{nomor_surat}}, {{tanggal_surat}}, dst.) dan custom field {{field.<key>}}.
     """
 
     __tablename__ = "surat_template"
@@ -148,8 +135,8 @@ class SuratTemplate(Base):
     custom_fields = Column(JSON, nullable=True)  # list[dict] key/label/tipe/wajib
 
     aktif = Column(Boolean, default=True, nullable=False)
-    untuk_mahasiswa = Column(Boolean, default=False)  # disiapkan untuk fase lanjutan
-    bisa_via_bot = Column(Boolean, default=False)     # disiapkan untuk fase lanjutan
+    untuk_mahasiswa = Column(Boolean, default=False)
+    bisa_via_bot = Column(Boolean, default=False)
 
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())

@@ -1,11 +1,4 @@
-"""Entry point FastAPI AutoAkademik-NB.
-
-Saat startup:
-1. Auto-create tabel (kalau belum ada)
-2. Seed data default: 3 program studi, akun admin, akun mahasiswa demo + profil + sesi chatbot
-
-Root path '/' → redirect ke halaman login.
-"""
+"""Entry point FastAPI: routers web + API, auto-migrasi & seed data default saat startup."""
 
 import os
 from datetime import date
@@ -28,7 +21,7 @@ app = FastAPI(
     description="Sistem Otomasi Layanan Akademik Kemahasiswaan Berbasis Naive Bayes & n8n",
 )
 
-# CORS: same-origin web UI, jadi tidak perlu wildcard. Hanya izinkan host lokal dev.
+# CORS same-origin: cukup izinkan host dev lokal
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
@@ -37,14 +30,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static files (PDF surat, css, js)
+# Static files
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 for sub in ("css", "js"):
     os.makedirs(os.path.join(STATIC_DIR, sub), exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-# Router API + Web
+# Routers
 app.include_router(api.router)
 app.include_router(auth.router)
 app.include_router(mahasiswa.router)
@@ -112,8 +105,8 @@ def _seed_data_default():
             db.commit()
             print("[Startup] Seed akun admin (admin/admin123) — ganti setelah deploy!")
 
-        # 3. Akun Mahasiswa default (NIM 210101001)
-        #    Hanya di-seed kalau benar-benar kosong — jangan ganggu data dummy.
+        # 3. Akun mahasiswa demo (NIM 210101001) — hanya saat DB benar-benar kosong
+        #    (jangan ganggu data dummy)
         if (
             db.query(Mahasiswa).count() == 0
             and db.query(User).filter(User.role == UserRole.mahasiswa).count() == 0
@@ -160,7 +153,7 @@ def _seed_data_default():
             db.add(SessionChat(wa_id=demo_jid, state="Awal"))
             db.commit()
 
-        # 6. Template surat custom bawaan (Bebas Akademik + 4 surat bawaan)
+        # 6. Master template surat bawaan (Bebas Akademik + 4 surat)
         if seed_template_bebas_akademik(db):
             print("[Startup] Seed template surat: BEBAS_AKADEMIK.")
         for kode in seed_template_surat_bawaan(db):

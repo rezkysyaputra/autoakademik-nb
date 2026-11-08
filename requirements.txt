@@ -12,3 +12,4 @@ passlib[bcrypt]>=1.7.4
 python-jose[cryptography]>=3.3.0
 pandas>=2.2.0
 cryptography>=41.0.0
+httpx2>=0.1.0  # dev: dibutuhkan starlette.testclient untuk scripts/test_app.py

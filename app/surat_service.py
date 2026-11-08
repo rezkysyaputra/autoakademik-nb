@@ -1,14 +1,7 @@
-"""Service pembuatan surat custom dari master template.
+"""Generator PDF surat custom dari master template (ReportLab).
 
-Fitur:
-- Render placeholder {{...}} dengan escaping aman (anti markup injection).
-- Format tanggal Indonesia.
-- Builder PDF ReportLab: kop per template, judul/nomor, pembuka,
-  tabel identitas mahasiswa, isi bebas, penutup, dan blok tanda tangan.
-- Penomoran otomatis per template (bisa dioverride admin).
-
-PENTING: file PDF custom disimpan di `storage/surat_custom/` (bukan folder
-static) supaya hanya bisa diunduh lewat route admin yang terproteksi login.
+File PDF disimpan di `storage/surat_custom/` (privat — unduh hanya via
+route ber-auth, bukan folder static).
 """
 
 import html
@@ -48,7 +41,7 @@ BULAN_ROMAWI = [
     "VII", "VIII", "IX", "X", "XI", "XII",
 ]
 
-# Semua teks surat hitam penuh sesuai ketentuan dokumen resmi.
+# Surat resmi: semua teks hitam
 WARNA_HITAM = colors.black
 
 
@@ -94,12 +87,8 @@ def escape_teks(nilai: Any) -> str:
 
 
 def render_placeholder(teks: Optional[str], konteks: Mapping[str, Any]) -> str:
-    """Ganti {{key}} dengan nilai dari `konteks` (di-escape + newline jadi <br/>).
-
-    Teks template di-escape lebih dulu, jadi admin tidak bisa menyisipkan
-    markup berbahaya yang merusak PDF. Placeholder yang tidak dikenal
-    diganti string kosong.
-    """
+    """Ganti {{key}} dengan nilai konteks; teks di-escape dulu supaya admin
+    tidak bisa menyisipkan markup berbahaya ke PDF. Placeholder asing → kosong."""
     if not teks:
         return ""
 
@@ -181,18 +170,14 @@ def build_context(
 
 
 def nomor_surat_otomatis(db, template) -> str:
-    """Nomor urut per template per tahun: {seq} mulai 0001. Bisa dioverride admin.
+    """Nomor surat otomatis dari placeholder {seq}/{tahun}/{kode}/{bulan}.
 
-    Placeholder: {seq}, {tahun}, {kode}, {bulan} (angka romawi).
-    Penghitungan mencakup riwayat lama (template_kode) & baru (template_id)
-    supaya nomor tidak dobel saat transisi dari generator bawaan."""
-    # import lokal agar modul ini tetap ringan saat diimpor tanpa DB
+    {seq} = urut per template per tahun, mencakup riwayat lama (template_kode)
+    & baru (template_id) supaya tidak dobel setelah transisi generator bawaan."""
     from sqlalchemy import func, or_
-
     from app.models import SuratTerbit
 
-    # Nomor cetak pakai waktu WIB (TZ=Asia/Jakarta), filter DB pakai UTC
-    # karena kolom created_at tersimpan dalam waktu UTC (MySQL container).
+    # Tahun/bulan cetak pakai WIB (TZ container); filter DB pakai UTC (created_at tersimpan UTC)
     tahun = datetime.now().year
     jumlah = (
         db.query(SuratTerbit)
@@ -221,8 +206,7 @@ def nomor_surat_otomatis(db, template) -> str:
 # ---------- Builder PDF ----------
 
 def _gaya_dokumen():
-    """Gaya surat resmi: seluruh teks memakai keluarga Times (serif), hitam,
-    dengan kop rapat mengikuti contoh surat UHO FMIPA."""
+    """Gaya surat resmi: seluruh teks Times serif hitam (ala kop UHO FMIPA)."""
     dasar = getSampleStyleSheet()
     return {
         "kop_sub": ParagraphStyle(
@@ -306,11 +290,8 @@ def generate_custom_pdf(
     nomor_surat: str = "",
     tanggal_surat: Any = None,
 ) -> tuple[str, str]:
-    """Render surat custom menjadi PDF.
-
-    Return `(nama_file, path_absolut)`. File disimpan di folder privat
-    `storage/surat_custom/`.
-    """
+    """Render surat custom → PDF. Return (nama_file, path absolut).
+    File disimpan di folder privat storage/surat_custom/."""
     tanggal_surat = tanggal_surat or date.today()
     konteks = build_context(data_mahasiswa, template, nomor_surat, tanggal_surat, custom_fields)
     gaya = _gaya_dokumen()

@@ -1,9 +1,5 @@
-"""Router panel admin (memerlukan sesi login admin):
-- Dashboard ringkasan layanan
-- Data mahasiswa, permintaan perbaikan, sesi chat bot
-- Kelola akun user (admin/mahasiswa)
-- Generate surat PDF langsung (tanpa via WhatsApp)
-- Surat custom: CRUD template, penerbitan, riwayat, download ber-auth
+"""Panel admin (butuh login): dashboard, data mahasiswa, perbaikan, sesi chat,
+kelola akun, surat langsung, dan surat custom (master template + riwayat).
 """
 
 import csv
@@ -56,10 +52,7 @@ def _parse_custom_fields(
     types: Optional[List[str]],
     wajib: Optional[List[str]],
 ) -> tuple[list[dict], str]:
-    """Gabungkan input form dinamis menjadi list custom field.
-
-    Return (fields, pesan_error). pesan_error kosong kalau valid.
-    """
+    """Gabungkan input form dinamis → list custom field. Return (fields, pesan_error)."""
     results: list[dict] = []
     seen: set[str] = set()
     for index, key_raw in enumerate(keys or []):
@@ -148,11 +141,8 @@ def _daftar_template_editor(db: Session) -> list[SuratTemplate]:
 
 @router.post("/surat/template/preview")
 async def pratinjau_template_pdf(request: Request, db: Session = Depends(get_db)):
-    """Pratinjau PDF asli dari isi form editor template.
-
-    Menerima form (POST) lalu merender PDF dengan data contoh — hasilnya
-    identik dengan surat yang diterbitkan: kop + logo, garis ganda, font
-    Times, dan gambar tanda tangan template (kalau sudah diunggah)."""
+    """Pratinjau PDF asli dari isi form editor — pakai data contoh,
+    hasil identik dengan surat yang benar-benar diterbitkan."""
     require_admin(request, db)
     form = await request.form()
     teks = lambda k: (form.get(k) or "").strip()
@@ -282,8 +272,7 @@ def dashboard_admin(request: Request, db: Session = Depends(get_db)):
     """Ringkasan layanan: statistik, tren surat, distribusi sesi, surat terbaru."""
     admin = require_admin(request, db)
 
-    # Tampilan (sapaan) pakai waktu WIB (container di-set TZ=Asia/Jakarta),
-    # perbandingan ke kolom created_at DB pakai UTC karena MySQL container menyimpan UTC.
+    # Sapaan pakai WIB (TZ container); created_at DB tersimpan UTC → filter pakai utcnow
     sekarang = datetime.now()
     waktu_db = datetime.utcnow()
     hari_ini = date.today()

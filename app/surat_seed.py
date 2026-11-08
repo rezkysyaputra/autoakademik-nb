@@ -1,14 +1,5 @@
-"""Seed template surat custom bawaan (format Universitas Halu Oleo FMIPA).
-
-Semua template mengikuti kop resmi dari contoh "FORMAT BEBAS AKADEMIK":
-KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI → UNIVERSITAS HALU OLEO →
-FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM → alamat → email/laman.
-
-- BEBAS_AKADEMIK: isi surat disalin dari contoh resmi.
-- SKAK/SIP/SKM/SAP: 4 surat bawaan untuk layanan mahasiswa & bot WhatsApp.
-
-Idempotent: tidak menimpa kalau kode sudah ada.
-"""
+"""Seed master template surat bawaan (kop resmi UHO FMIPA): Bebas Akademik + 4 surat.
+Idempotent — kode yang sudah ada tidak ditimpa."""
 
 from app.models import SuratTemplate
 

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-# Add project root to sys.path
+# root project ke sys.path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
@@ -111,10 +111,10 @@ def run_tests():
         assert resp.status_code == 200, f"Error session JID API: {resp.text}"
         print("API /api/v1/session/get-state (@lid):", resp.json())
 
-        # Web Route GET /login
+        # halaman login
         resp = client.get("/login")
         assert resp.status_code == 200, f"Error /login: {resp.status_code}"
-        assert "AutoAkademik-NB" in resp.text
+        assert "AutoAkademik" in resp.text
         print("GET /login HTML rendered successfully.")
 
     print("\nALL VERIFICATION TESTS PASSED SUCCESSFULLY!")

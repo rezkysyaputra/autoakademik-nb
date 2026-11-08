@@ -1,15 +1,6 @@
-"""Reset total data & seed dummy baru sesuai sistem terbaru (tema UHO FMIPA).
-
-Dipakai sekali untuk merapikan data lama:
-- Hapus: surat_terbit, pesan_chat, permintaan_perbaikan, session_chat,
-  mahasiswa, program_studi, user mahasiswa (akun admin dipertahankan),
-  dan master template surat (di-seed ulang otomatis saat startup).
-- Buat: 5 prodi FMIPA, 6 mahasiswa dummy + akun login, sesi chat + transkrip
-  demo, contoh permintaan perbaikan, dan beberapa riwayat surat sungguhan
-  (PDF benar-benar diterbitkan lewat master template).
-
-Jalankan di dalam container: docker compose exec web_api python scripts/seed_data_dummy.py
-"""
+"""Reset total data & isi dummy: prodi FMIPA, mahasiswa + akun, sesi chat +
+transkrip demo, permintaan perbaikan, dan riwayat surat asli dari template.
+Jalankan: docker compose exec web_api python scripts/seed_data_dummy.py"""
 
 import os
 import sys

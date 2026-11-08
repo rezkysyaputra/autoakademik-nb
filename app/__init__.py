@@ -1,1 +1,1 @@
-# AutoAkademik-NB FastAPI Package
+# FastAPI package AutoAkademik

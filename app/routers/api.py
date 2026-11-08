@@ -1,10 +1,5 @@
-"""Router API publik untuk n8n (endpoint tanpa sesi login).
-
-Berisi:
-- Prediksi intent (Model 1 & Model 2)
-- Manajemen sesi chatbot (get / update state)
-- Sapaan / Penerbitan PDF / Catat permintaan perbaikan data
-- Pembuatan surat PDF + kirim ke WhatsApp via WAHA
+"""API publik untuk n8n (tanpa sesi login): intent, sesi chatbot,
+sapaan/pengajuan surat, catat perbaikan, dan penerbitan PDF + kirim via WAHA.
 """
 
 import json
@@ -34,8 +29,8 @@ router = APIRouter(prefix="/api/v1", tags=["API AutoAkademik"])
 # JID default bot (dipakai kalau pesan masuk tanpa wa_id)
 DEFAULT_BOT_JID = "6285177450629@c.us"
 
-# Daftar kata kunci lokal untuk deteksi intent konfirmasi / koreksi tanpa tanya model
-# (model Naive Bayes sering keliru pada kalimat panjang yang mengandung dua jenis kata)
+# Rule-based keywords: model Naive Bayes sering keliru pada kalimat panjang
+# yang memuat dua jenis kata sekaligus
 KONFIRMASI_KEYWORDS = ["benar", "iya", "ya", "sesuai", "betul", "bener", "ok", "oke", "sudah benar", "udah benar"]
 KOREKSI_KEYWORDS = ["salah", "ganti", "ubah", "perbaiki", "koreksi", "beda", "keliru", "tidak benar", "belum benar"]
 
@@ -117,9 +112,8 @@ def _kirim_teks_wa(jid_tujuan: str, teks: str, db: Optional[Session] = None) -> 
 
 
 def _kirim_file_wa(jid_tujuan: str, url_file: str, nama_file: str, caption: str, db: Optional[Session] = None) -> int:
-    """Kirim file PDF via WAHA Core API. URL host diganti ke web_api (compose network)."""
-    # Browser ngakses PDF via localhost:8000, tapi container WAHA ada di compose network
-    # dan hanya mengenali service name 'web_api' — bukan localhost.
+    """Kirim file via WAHA sendFile. URL ke klien memakai localhost:8000,
+    tapi WAHA di compose network hanya mengenali service 'web_api' — host diganti."""
     url_internal = url_file.replace("localhost:8000", "web_api:8000").replace("127.0.0.1:8000", "web_api:8000")
     url = "http://waha:3000/api/sendFile"
     body = {
@@ -142,7 +136,7 @@ def _kirim_file_wa(jid_tujuan: str, url_file: str, nama_file: str, caption: str,
         return 500
 
 
-# ---------- Helper: Menu surat DINAMIS dari Master Template ----------
+# ---------- Menu surat dinamis (Master Template) ----------
 
 def _daftar_template_bot(db: Session) -> list:
     """Master template yang boleh diterbitkan bot (aktif + bisa_via_bot).
@@ -251,9 +245,8 @@ def _terbitkan_dan_kirim(
     jid_tujuan: str,
     sesi: Optional[SessionChat],
 ) -> dict:
-    """Terbitkan PDF dari master template terpilih, kirim ke pemohon via WAHA,
-    lalu set state sesi menjadi 'Selesai'.
-    Dipakai oleh /surat/generate-pdf dan cabang 'Pilih Surat' di /send-reply."""
+    """Terbitkan PDF dari template terpilih, kirim via WAHA, lalu state sesi → 'Selesai'.
+    Dipakai /surat/generate-pdf dan cabang 'Pilih Surat' di /send-reply."""
     from app.surat_service import generate_custom_pdf, nomor_surat_otomatis
     from app.surat_history import catat_surat_template
 
@@ -280,8 +273,7 @@ def _terbitkan_dan_kirim(
     db.commit()
     db.refresh(surat)
 
-    # File PDF template bersifat privat (storage/) — WAHA mengunduh lewat
-    # endpoint ber-token khusus bot (tanpa login web).
+    # PDF privat — WAHA unduh lewat endpoint ber-token ini (tanpa login web)
     url_lengkap = f"{str(request.base_url).rstrip('/')}/api/v1/surat/unduh/{surat.id}?token={_token_unduh(surat)}"
 
     status_kirim = _kirim_file_wa(
@@ -307,8 +299,7 @@ def _terbitkan_dan_kirim(
 
 
 def _token_unduh(surat: SuratTerbit) -> str:
-    """Token unduh deterministik & tak terduga untuk pengiriman PDF via WAHA
-    (file template privat, tidak bisa diakses publik tanpa token)."""
+    """Token unduh untuk akses PDF privat via WAHA (deterministik dari id+file+waktu)."""
     bahan = f"autoakademik-nb:{surat.id}:{surat.file_name}:{surat.created_at}"
     return hashlib.sha256(bahan.encode("utf-8")).hexdigest()[:16]
 
@@ -368,9 +359,8 @@ def ambil_state_sesi(
     text: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    """Ambil state sesi chatbot untuk wa_id tertentu.
-    Kalau belum ada → buat baru di state 'Awal'. Kalau sapaan masuk saat
-    state Koreksi/Selesai → reset ke Awal agar user bisa mulai ulang."""
+    """Ambil state sesi; belum ada → buat 'Awal'. Sapaan saat Koreksi/Selesai
+    → reset ke 'Awal' supaya user bisa mulai ulang."""
     raw_wa_id = wa_id or (body.wa_id if body else None) or request.query_params.get("wa_id", "")
     raw_text = (text or request.query_params.get("text", "")).lower().strip()
     jid = format_jid(raw_wa_id)
@@ -389,8 +379,7 @@ def ambil_state_sesi(
         sesi.field_update = None
         db.commit()
 
-    # Pesan masuk dari mahasiswa selalu melewati endpoint ini (dipanggil n8n
-    # tepat sekali per pesan, sebelum branching) — catat untuk panel chat admin.
+    # Pesan masuk selalu lewat endpoint ini (dipanggil n8n sekali per pesan) — catat ke panel admin
     if raw_text:
         _log_pesan(db, jid, "mahasiswa", raw_text)
 
@@ -429,17 +418,15 @@ def kirim_sapaan(
     text: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    """Endpoint sapaan + alur pengajuan surat.
+    """Sapaan + alur pengajuan surat (dipanggil n8n).
 
-    State machine sesuai UI admin:
-    - 'Pilih Surat'   → pesan masuk dianggap pilihan layanan; cocok →
-      terbitkan PDF (state 'Selesai'), keyword koreksi → catat perbaikan,
+    - Pilih Surat  → pesan dianggap pilihan layanan (nomor/kode/nama surat)
+      → terbitkan PDF, state 'Selesai'; keyword koreksi → 'Koreksi Data';
       selain itu → kirim ulang menu.
-    - 'Selesai'       → hanya balasan tanpa permintaan baru (makasih dsb.);
-      pengajuan baru sudah di-reset get-state.
-    - 'Koreksi Data'  → info sedang ditinjau admin; alur tidak direset.
-    - Selain itu      → alur baru: tampilkan data diri + menu surat dinamis,
-      state 'Validasi Data Diri' dengan field_update = kode template (boleh None).
+    - Selesai      → basa-basi saja tanpa pengajuan baru (baru di-reset get-state).
+    - Koreksi Data → info sedang ditinjau admin; alur tidak direset.
+    - Lainnya      → alur baru: tampil data diri + menu surat dinamis,
+      state 'Validasi Data Diri' (field_update = kode template, boleh None).
     """
     raw_wa_id = wa_id or request.query_params.get("wa_id", "")
     raw_text = text or request.query_params.get("text", "")
@@ -523,7 +510,7 @@ def kirim_sapaan(
     )
     status = _kirim_teks_wa(jid, sapaan, db=db)
 
-    # Simpan state sesi untuk diproses langkah berikutnya (konfirmasi / pilih surat / generate PDF)
+    # simpan template terpilih untuk langkah berikutnya (konfirmasi / terbitkan)
     if not sesi:
         sesi = SessionChat(wa_id=jid, state="Validasi Data Diri", field_update=template_terdeteksi.kode if template_terdeteksi else None)
         db.add(sesi)
@@ -545,8 +532,7 @@ def catat_perbaikan(
     pesan_perbaikan: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    """Catat permintaan perbaikan data dari user.
-    Set state sesi ke 'Koreksi Data' agar admin tahu ada yang perlu ditangani."""
+    """Catat permintaan perbaikan; state sesi → 'Koreksi Data'."""
     raw_wa_id = wa_id or (body.wa_id if body else None) or request.query_params.get("wa_id", "")
     jid = format_jid(raw_wa_id)
     pesan = (
@@ -557,8 +543,8 @@ def catat_perbaikan(
 
     sesi = db.query(SessionChat).filter(SessionChat.wa_id == jid).first()
 
-    # Guard: selama validasi data, pesan yang jelas-jelas memilih jenis surat
-    # bukan permintaan koreksi — perbarui pilihan lalu tunggu konfirmasi ulang.
+    # Guard: saat validasi data, pesan yang jelas memilih jenis surat bukan
+    # permintaan koreksi — perbarui pilihan lalu tunggu konfirmasi ulang
     if sesi and sesi.state == "Validasi Data Diri":
         template_pilihan = _pilih_template_dari_teks(db, pesan)
         if template_pilihan:
@@ -599,19 +585,16 @@ def generate_dan_kirim_pdf(
     jenis_surat: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    """Generate PDF surat, simpan ke static, kirim ke WhatsApp.
-    Bisa dipanggil dengan NIM (admin) atau wa_id (bot).
+    """Generate PDF surat, kirim ke WhatsApp. Dipanggil pakai NIM (admin) atau wa_id (bot).
 
-    Template surat di-resolve dari parameter eksplisit (kode template atau
-    jenis bawaan lama "1"-"4") → field_update sesi (kode template).
-    Kalau keduanya kosong, JANGAN menebak default: kirim menu pilihan dan
-    set state 'Pilih Surat' (alur lanjut lewat /send-reply). Setelah berhasil,
-    state sesi menjadi 'Selesai'."""
+    Template di-resolve dari parameter eksplisit (kode / jenis bawaan "1"-"4")
+    → field_update sesi. Kalau keduanya kosong, jangan menebak: kirim menu dan
+    set state 'Pilih Surat' (alur lanjut lewat /send-reply)."""
     target_nim = (nim or (body.nim if body else None) or request.query_params.get("nim", "") or "").strip()
     raw_wa_id = wa_id or (body.wa_id if body else None) or request.query_params.get("wa_id", "")
     jid = format_jid(raw_wa_id) if raw_wa_id else ""
 
-    # Ambil jenis surat: dari parameter eksplisit → dari state sesi
+    # jenis surat: parameter eksplisit → field_update sesi
     target_jenis = (
         jenis_surat
         or (body.jenis_surat if body is not None else None)
@@ -624,7 +607,7 @@ def generate_dan_kirim_pdf(
         if sesi and sesi.field_update and not target_jenis:
             target_jenis = sesi.field_update
 
-    # Cari mahasiswa: by NIM (admin) atau by wa_id (bot)
+    # mahasiswa: by NIM (admin) atau by wa_id (bot)
     mahasiswa = None
     if target_nim:
         mahasiswa = db.query(Mahasiswa).filter(Mahasiswa.nim == target_nim).first()
@@ -644,7 +627,7 @@ def generate_dan_kirim_pdf(
             "message": "Mahasiswa belum terdaftar di database.",
         }
 
-    # Data sudah dikonfirmasi → resolve master template terpilih.
+    # Resolve master template terpilih
     template = _template_dari_referensi(db, target_jenis)
     if template is None:
         if jid:

@@ -1,9 +1,4 @@
-"""Helper pencatatan & penerbitan surat berbasis master template.
-
-Semua surat (bawaan maupun custom) kini lahir dari master template
-(`surat_template`) — PDF dibuat oleh `surat_service.generate_custom_pdf`
-dan catatannya masuk `surat_terbit` dengan `template_id` terisi.
-"""
+"""Pencatatan & penerbitan surat berbasis master template (semua kanal)."""
 
 from app.models import SuratStatus, SuratTerbit
 
@@ -63,13 +58,8 @@ def terbitkan_surat_bawaan(
     issued_by: int | None = None,
     kanal: str = "Web",
 ) -> SuratTerbit:
-    """Terbitkan surat bawaan (jenis 1-4) dari master template-nya.
-
-    Semua kanal (web mahasiswa, web admin, bot WhatsApp) memakai fungsi ini
-    supaya PDF selalu konsisten dengan Master Template: kop, nomor otomatis,
-    penandatangan, logo kampus, dan gambar tanda tangan.
-
-    Raise ValueError kalau template untuk jenis tersebut tidak ada / nonaktif."""
+    """Terbitkan surat bawaan (jenis 1-4) via master template-nya, dipakai semua kanal
+    (portal mahasiswa, panel admin, bot WA). Raise ValueError bila template hilang/nonaktif."""
     from app.models import SuratTemplate
     from app.surat_catalog import JENIS_SURAT_MAP
     from app.surat_service import generate_custom_pdf, nomor_surat_otomatis

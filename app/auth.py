@@ -1,9 +1,4 @@
-"""Helper autentikasi:
-- Hash & verify password (bcrypt)
-- JWT access token (HS256)
-- Baca user dari cookie HttpOnly
-- Dependency guards: require_user / require_admin (keduanya redirect 303, bukan 307)
-"""
+"""Autentikasi: bcrypt, JWT di cookie HttpOnly, guard require_user/require_admin."""
 
 from datetime import datetime, timedelta
 from typing import Optional
@@ -19,8 +14,7 @@ from app.models import User
 
 
 def _redirect_ke_login(url: str) -> HTTPException:
-    """Guard abort: lempar HTTPException 303 + Location header supaya browser benar-benar
-    melakukan redirect (307 polos tanpa header Location tidak akan di-follow)."""
+    """Abort guard: HTTP 303 + Location header (307 polos tidak di-follow browser)."""
     return HTTPException(
         status_code=status.HTTP_303_SEE_OTHER,
         headers={"Location": url},

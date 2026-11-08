@@ -1,8 +1,4 @@
-"""Router portal Mahasiswa (memerlukan sesi login):
-- Dashboard (profil, katalog surat, riwayat, form koreksi data)
-- Profil (data akademik & info akun)
-- Layanan surat (generate PDF langsung + riwayat + unduh)
-"""
+"""Portal mahasiswa (butuh login): dashboard, profil, dan layanan surat."""
 
 import os
 from fastapi import APIRouter, Depends, Request, Form, status
@@ -50,11 +46,10 @@ def _data_surat(mahasiswa) -> dict:
 
 
 def _template_mahasiswa(db: Session) -> list[SuratTemplate]:
-    """Master template aktif yang bisa diajukan mahasiswa lewat portal.
+    """Template aktif untuk portal mahasiswa.
 
-    Template dengan custom field WAJIB tidak ikut — penerbitan portal
-    satu-klik tanpa form, jadi field wajib harus diisi admin via
-    "Terbitkan Surat Custom"."""
+    Yang punya custom field wajib dikecualikan — alur portal satu-klik tanpa
+    form, field wajib harus diisi admin lewat 'Terbitkan Surat Custom'."""
     daftar = (
         db.query(SuratTemplate)
         .filter(SuratTemplate.aktif.is_(True), SuratTemplate.untuk_mahasiswa.is_(True))

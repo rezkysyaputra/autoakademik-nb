@@ -1,14 +1,7 @@
-"""Service ML untuk klasifikasi intent (2-stage Naive Bayes).
+"""Service ML: preprocessing teks + 2-stage Naive Bayes.
 
-Tahap preprocessing:
-1. Cleaning: lowercase, hapus URL/emoji/tanda baca/angka
-2. Normalisasi: ganti slang Indonesia (gk, mhs, dll) → bentuk baku
-3. Fallback: kalau teks jadi kosong setelah cleaning (mis. input "1" atau "2"),
-   kembalikan teks asli lowercase agar model masih bisa proses.
-
-Model:
-- Model 1: klasifikasi intent utama (sapaan / pengajuan_surat / unknown)
-- Model 2: klasifikasi validasi data (konfirmasi / koreksi_data)
+Model 1 → intent utama (sapaan / pengajuan_surat / unknown).
+Model 2 → validasi data (konfirmasi / koreksi_data).
 """
 
 import os
@@ -140,5 +133,5 @@ class KlasifikasiML:
         return str(self.model2.predict(vektor)[0])
 
 
-# Singleton instance yang diimpor router
+# Singleton
 ml_service = KlasifikasiML()
