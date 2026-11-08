@@ -210,9 +210,10 @@
             background-size: 62px 62px;
         }
 
-        .page-enter { animation: pageEnter .35s ease both; }
-        /* Hanya fade — transform di sini membuat position:fixed (modal) relatif
-           terhadap container, sehingga backdrop modal tidak menutup layar penuh. */
+        .page-enter { animation: pageEnter .35s ease; }
+        /* Fade saja, TANPA fill-mode both: fill-mode membuat .page-enter selamanya
+         * menjadi stacking context (animasi opacity aktif), sehingga modal z-[60]
+         * di dalamnya kalah dari sidebar z-50 — backdrop tidak menutup layar penuh. */
         @keyframes pageEnter {
             from { opacity: 0; }
             to { opacity: 1; }
