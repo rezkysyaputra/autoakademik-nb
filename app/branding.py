@@ -38,9 +38,9 @@ def _cari_terbaru(prefix: str) -> str | None:
 
 def simpan_gambar(file_bytes: bytes, nama_file_asli: str, prefix: str) -> str:
     """Simpan gambar upload dengan prefix tertentu. Return path absolut.
-
-    Raise ValueError kalau ekstensi/ukuran tidak sesuai.
-    """
+    Raise ValueError bila file kosong / ekstensi / ukuran tidak sesuai."""
+    if not file_bytes:
+        raise ValueError("File kosong — unggah ulang gambarnya.")
     ext = _ekstensi_aman(nama_file_asli)
     if not ext:
         raise ValueError("Format harus PNG, JPG, atau JPEG.")
