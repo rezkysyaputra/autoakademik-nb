@@ -18,21 +18,44 @@
     },
     {
       "parameters": {
+        "url": "=http://waha:3000/api/default/contacts/{{ $('WAHA Webhook Trigger').item.json.body.payload.from }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "admin"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Resolve LID to Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "onError": "continueRegularOutput",
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
         "values": {
           "string": [
             {
               "name": "wa_id",
-              "value": "={{ $json.body.payload.from }}"
+              "value": "={{ $json.id || $('WAHA Webhook Trigger').item.json.body.payload.from }}"
             },
             {
               "name": "text_body",
-              "value": "={{ $json.body.payload.body }}"
+              "value": "={{ $('WAHA Webhook Trigger').item.json.body.payload.body }}"
             }
           ],
           "boolean": [
             {
               "name": "from_me",
-              "value": "={{ $json.body.payload.fromMe }}"
+              "value": "={{ $('WAHA Webhook Trigger').item.json.body.payload.fromMe }}"
             }
           ]
         }
@@ -41,7 +64,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 1,
       "position": [
-        300,
+        420,
         300
       ]
     },
@@ -278,6 +301,17 @@
   ],
   "connections": {
     "WAHA Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Resolve LID to Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve LID to Phone": {
       "main": [
         [
           {
