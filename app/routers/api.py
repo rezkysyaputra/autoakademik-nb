@@ -288,7 +288,7 @@ def _terbitkan_dan_kirim(
         jid_tujuan,
         url_lengkap,
         surat.file_name,
-        f"{template.nama} Anda telah diterbitkan secara otomatis oleh Sistem AutoAkademik-NB.",
+        f"{template.nama} Anda telah diterbitkan secara otomatis oleh Sistem AutoAkademik.",
         db=db,
     )
 
@@ -476,7 +476,7 @@ def kirim_sapaan(
     if sesi and sesi.state == "Selesai" and not _pilih_template_dari_teks(db, raw_text) and not sapaan_murni:
         _kirim_teks_wa(
             jid,
-            "Terima kasih telah menggunakan layanan AutoAkademik-NB. "
+            "Terima kasih telah menggunakan layanan AutoAkademik. "
             "Ketik 'surat' bila ingin mengajukan surat lainnya.", db=db)
         return {"status": 200, "wa_id": jid, "state": "Selesai"}
 
@@ -511,7 +511,7 @@ def kirim_sapaan(
     )
     sapaan = (
         f"Halo {mhs.nama}! Selamat datang di Pelayanan Administrasi Akademik "
-        "Kemahasiswaan AutoAkademik-NB.\n\n"
+        "Kemahasiswaan AutoAkademik.\n\n"
         "Data Mahasiswa Anda:\n"
         f"• NIM: {mhs.nim}\n"
         f"• Nama: {mhs.nama}\n"
