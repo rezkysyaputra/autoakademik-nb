@@ -7,6 +7,7 @@ import json
 import os
 import re
 import urllib.request
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -28,6 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["API AutoAkademik"])
 
 # JID default bot (dipakai kalau pesan masuk tanpa wa_id)
 DEFAULT_BOT_JID = "6285177450629@c.us"
+SESSION_TTL_HOURS = 24
 
 # Rule-based keywords: model Naive Bayes sering keliru pada kalimat panjang
 # yang memuat dua jenis kata sekaligus
@@ -174,9 +176,9 @@ def _teks_menu_surat(db: Session) -> str:
         f"{i}. {t.nama} ({t.kode})" for i, t in enumerate(daftar, 1)
     )
     return (
-        "Layanan Surat tersedia:\n"
+        "📜 *Layanan Surat Tersedia:*\n"
         f"{baris}\n\n"
-        "Balas dengan nomor pilihan atau ketik nama suratnya untuk memilih."
+        "Balas dengan nomor pilihan atau nama surat untuk memilih."
     )
 
 
@@ -273,6 +275,7 @@ def _terbitkan_dan_kirim(
         "tempat_lahir": mahasiswa.tempat_lahir or "",
         "tanggal_lahir": mahasiswa.tanggal_lahir or "",
         "alamat": mahasiswa.alamat or "",
+        "judul_penelitian": mahasiswa.judul_penelitian or "",
     }
 
     nomor = nomor_surat_otomatis(db, template)
@@ -294,7 +297,8 @@ def _terbitkan_dan_kirim(
         jid_tujuan,
         url_lengkap,
         surat.file_name,
-        f"{template.nama} Anda telah diterbitkan secara otomatis oleh Sistem AutoAkademik.",
+        f"📄 Dokumen *{template.nama}* Anda telah berhasil diterbitkan oleh Sistem AutoAkademik.\n\n"
+        "Silakan unduh dokumen di atas. Ketik 'surat' jika ingin mengajukan surat lainnya.",
         db=db,
     )
 
@@ -385,12 +389,19 @@ def ambil_state_sesi(
     sapaan_terdeteksi = any(k in raw_text for k in kata_sapaan)
     reset_terdeteksi = any(k in raw_text for k in kata_reset)
 
+    # ponytail: TTL 24 jam berbasis updated_at; upgrade ke Redis jika skala multi-instansi bertambah.
+    kadaluarsa = False
+    if sesi and sesi.updated_at:
+        now = datetime.now(sesi.updated_at.tzinfo) if sesi.updated_at.tzinfo else datetime.now()
+        if (now - sesi.updated_at) > timedelta(hours=SESSION_TTL_HOURS):
+            kadaluarsa = True
+
     if not sesi:
         sesi = SessionChat(wa_id=jid, state="Awal")
         db.add(sesi)
         db.commit()
         db.refresh(sesi)
-    elif reset_terdeteksi or (sapaan_terdeteksi and sesi.state in ["Koreksi Data", "Selesai"]):
+    elif kadaluarsa or reset_terdeteksi or (sapaan_terdeteksi and sesi.state in ["Koreksi Data", "Selesai"]):
         sesi.state = "Awal"
         sesi.field_update = None
         db.commit()
@@ -539,27 +550,29 @@ def kirim_sapaan(
         return {"status": status, "registered": False, "wa_id": jid}
 
     pilihan_surat = (
-        f"Layanan Surat yang Anda pilih:\n👉 {template_terdeteksi.nama} ({template_terdeteksi.kode})\n\n"
+        f"Layanan Surat yang Anda pilih:\n👉 *{template_terdeteksi.nama}* ({template_terdeteksi.kode})\n\n"
         if template_terdeteksi
         else ""
     )
     info_judul = (
-        f"• Judul Penelitian: {mhs.judul_penelitian}\n"
+        f"• Judul Penelitian: *{mhs.judul_penelitian}*\n"
         if mhs.judul_penelitian
-        else "• Judul Penelitian: (Belum diisi - ketik 'judul: <judul Anda>' untuk mengisi)\n"
+        else "• Judul Penelitian: _(Belum diisi - ketik 'judul: <judul Anda>')_\n"
     )
     sapaan = (
-        f"Halo {mhs.nama}! Selamat datang di Pelayanan Administrasi Akademik "
-        "Kemahasiswaan AutoAkademik.\n\n"
-        "Data Mahasiswa Anda:\n"
+        f"Halo *{mhs.nama}*! Selamat datang di Pelayanan Administrasi Akademik AutoAkademik.\n\n"
+        "📋 *Data Mahasiswa Anda:*\n"
         f"• NIM: {mhs.nim}\n"
         f"• Nama: {mhs.nama}\n"
         f"• Prodi: {mhs.program_studi.nama_prodi if mhs.program_studi else '-'}\n"
         f"{info_judul}\n"
         f"{pilihan_surat}"
         f"{_teks_menu_surat(db)}\n\n"
-        "Apakah data diri Anda di atas sudah sesuai/benar? (Ketik 'benar' / 'sesuai' "
-        "untuk penerbitan surat, ketik 'judul: <judul Anda>' untuk mengisi/merevisi judul penelitian, atau ketik 'perbaikan' jika ada kesalahan data)."
+        "Apakah data diri Anda di atas sudah sesuai?\n"
+        "👉 Ketik *benar* untuk konfirmasi dan terbitkan surat\n"
+        "👉 Ketik *judul: <judul Anda>* untuk mengisi/memperbarui judul\n"
+        "👉 Ketik *perbaikan* jika terdapat kesalahan data\n"
+        "_(Ketik 'batal' untuk mengulang dari awal)_"
     )
     status = _kirim_teks_wa(jid, sapaan, db=db)
 
