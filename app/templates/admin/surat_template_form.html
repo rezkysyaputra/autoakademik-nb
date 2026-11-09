@@ -285,7 +285,7 @@
                                     <div class="flex h-9 w-20 items-center justify-center rounded border border-neutral-200 bg-neutral-50">
                                         <img src="/admin/surat/template/{{ template_id }}/ttd?idx={{ loop.index0 }}" alt="TTD" class="max-h-8 max-w-[70px] object-contain">
                                     </div>
-                                    <button type="button" onclick="hapusTTDSigner({{ loop.index0 }})" class="btn-ghost h-9 px-2 text-[11px] text-red-600 hover:bg-red-50">
+                                    <button type="button" data-idx="{{ loop.index0 }}" onclick="hapusTTDSigner(this.dataset.idx)" class="btn-ghost h-9 px-2 text-[11px] text-red-600 hover:bg-red-50">
                                         <span class="material-symbols-outlined text-[15px]">delete</span>
                                         Hapus TTD
                                     </button>
@@ -293,7 +293,7 @@
                                 {% else %}
                                 <div class="flex items-center gap-1.5">
                                     <input type="file" accept=".png,.jpg,.jpeg" class="w-full text-[10.5px] file:mr-1 file:rounded file:border-0 file:bg-neutral-100 file:px-2 file:py-1 file:text-[10.5px]">
-                                    <button type="button" onclick="unggahTTDSigner({{ loop.index0 }}, this)" class="btn-secondary h-8 px-2 text-[10.5px] shrink-0">
+                                    <button type="button" data-idx="{{ loop.index0 }}" onclick="unggahTTDSigner(this.dataset.idx, this)" class="btn-secondary h-8 px-2 text-[10.5px] shrink-0">
                                         Unggah
                                     </button>
                                 </div>
