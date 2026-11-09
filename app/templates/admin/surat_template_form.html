@@ -204,13 +204,13 @@
                             <p class="mt-0.5 text-[10.5px] text-neutral-400">PNG/JPG transparan, maks 2 MB. Tampil di atas nama penandatangan.</p>
                         </div>
                         {% if template_id and values.tanda_tangan_path %}
-                        <form action="/admin/surat/template/{{ template_id }}/hapus-ttd" method="POST"
-                            onsubmit="return confirm('Hapus gambar tanda tangan?')">
-                            <button type="submit" class="btn-ghost h-8 px-2.5 text-[11px] hover:bg-red-50 hover:text-red-600">
-                                <span class="material-symbols-outlined text-[16px]">delete</span>
-                                Hapus
-                            </button>
-                        </form>
+                        {# Tombol terikat form terpisah via attribute form= (form tidak boleh nested di form utama) #}
+                        <button type="submit" form="ttdHapusForm"
+                            onclick="return confirm('Hapus gambar tanda tangan?')"
+                            class="btn-ghost h-8 px-2.5 text-[11px] hover:bg-red-50 hover:text-red-600">
+                            <span class="material-symbols-outlined text-[16px]">delete</span>
+                            Hapus
+                        </button>
                         {% endif %}
                     </div>
 
@@ -223,14 +223,14 @@
                             <span class="text-[10.5px] text-neutral-300">Belum ada gambar</span>
                             {% endif %}
                         </div>
-                        <form action="/admin/surat/template/{{ template_id }}/upload-ttd" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
-                            <input type="file" name="file" accept=".png,.jpg,.jpeg" required
+                        <div class="flex items-center gap-2">
+                            <input type="file" name="file" form="ttdUploadForm" accept=".png,.jpg,.jpeg" required
                                 class="text-[11px] text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-[11px] file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200">
-                            <button type="submit" class="btn-secondary h-9 px-3 text-[11.5px]">
+                            <button type="submit" form="ttdUploadForm" class="btn-secondary h-9 px-3 text-[11.5px]">
                                 <span class="material-symbols-outlined text-[15px]">upload</span>
                                 Unggah
                             </button>
-                        </form>
+                        </div>
                     </div>
                     {% else %}
                     <p class="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-[11px] text-neutral-500">
@@ -294,6 +294,14 @@
     </div>
 
 </form>
+
+{% if template_id %}
+{# Form terpisah untuk ttd — HARUS di luar form utama: form bersarang dibuang browser #}
+<form id="ttdUploadForm" action="/admin/surat/template/{{ template_id }}/upload-ttd"
+    method="POST" enctype="multipart/form-data" class="hidden"></form>
+<form id="ttdHapusForm" action="/admin/surat/template/{{ template_id }}/hapus-ttd"
+    method="POST" class="hidden"></form>
+{% endif %}
 
 <!-- Pratinjau PDF asli (di bawah form, lebar penuh) -->
 <div class="mt-4">

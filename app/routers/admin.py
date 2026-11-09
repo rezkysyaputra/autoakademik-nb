@@ -1068,6 +1068,8 @@ def simpan_template_baru(
     penandatangan_atas_nama: str = Form(""),
     tampilkan_tabel_mahasiswa: Optional[str] = Form(None),
     aktif: Optional[str] = Form(None),
+    untuk_mahasiswa: Optional[str] = Form(None),
+    bisa_via_bot: Optional[str] = Form(None),
     field_key: Optional[List[str]] = Form(None),
     field_label: Optional[List[str]] = Form(None),
     field_tipe: Optional[List[str]] = Form(None),
@@ -1081,6 +1083,7 @@ def simpan_template_baru(
         pembuka, isi_template, penutup, penandatangan_nama, penandatangan_nip,
         penandatangan_pangkat_gol, penandatangan_jabatan,
         penandatangan_atas_nama, bool(tampilkan_tabel_mahasiswa), bool(aktif),
+        bool(untuk_mahasiswa), bool(bisa_via_bot),
     )
     fields, error = _parse_custom_fields(field_key, field_label, field_tipe, field_wajib)
     if not error:
@@ -1137,13 +1140,16 @@ def update_template(
     penandatangan_atas_nama: str = Form(""),
     tampilkan_tabel_mahasiswa: Optional[str] = Form(None),
     aktif: Optional[str] = Form(None),
+    untuk_mahasiswa: Optional[str] = Form(None),
+    bisa_via_bot: Optional[str] = Form(None),
     field_key: Optional[List[str]] = Form(None),
     field_label: Optional[List[str]] = Form(None),
     field_tipe: Optional[List[str]] = Form(None),
     field_wajib: Optional[List[str]] = Form(None),
     db: Session = Depends(get_db),
 ):
-    """Update template surat custom."""
+    """Update template surat custom. Flag akses (untuk_mahasiswa/bisa_via_bot)
+    ikut dikirim form — tanpa ini setiap Simpan me-reset flag ke False."""
     admin = require_admin(request, db)
     template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
     if not template:
@@ -1157,6 +1163,7 @@ def update_template(
         pembuka, isi_template, penutup, penandatangan_nama, penandatangan_nip,
         penandatangan_pangkat_gol, penandatangan_jabatan,
         penandatangan_atas_nama, bool(tampilkan_tabel_mahasiswa), bool(aktif),
+        bool(untuk_mahasiswa), bool(bisa_via_bot),
     )
     fields, error = _parse_custom_fields(field_key, field_label, field_tipe, field_wajib)
     if not error:
