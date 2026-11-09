@@ -79,6 +79,10 @@
                 <dt class="text-neutral-500">Alamat</dt>
                 <dd class="text-right text-neutral-900">{{ mahasiswa.alamat if mahasiswa and mahasiswa.alamat else '-' }}</dd>
             </div>
+            <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-2.5 sm:col-span-2">
+                <dt class="text-neutral-500">Judul Penelitian</dt>
+                <dd class="text-right font-medium text-neutral-900">{{ mahasiswa.judul_penelitian if mahasiswa and mahasiswa.judul_penelitian else '-' }}</dd>
+            </div>
             <div class="flex items-start justify-between gap-4 sm:col-span-2">
                 <dt class="text-neutral-500">WA ID</dt>
                 <dd class="break-all text-right font-mono text-[11px] text-neutral-500">{{ mahasiswa.wa_id if mahasiswa and mahasiswa.wa_id else '-' }}</dd>
@@ -88,8 +92,28 @@
         <div class="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3">
             <p class="flex items-start gap-2 text-[11.5px] leading-5 text-neutral-500">
                 <span class="material-symbols-outlined text-[16px] text-neutral-400">info</span>
-                <span>Data akademik tidak dapat diubah sendiri. Gunakan <a href="/mahasiswa/dashboard" class="font-medium text-neutral-900 underline underline-offset-2">Ajukan Koreksi Data</a> di beranda bila ada kekeliruan.</span>
+                <span>Data akademik pokok tidak dapat diubah sendiri. Gunakan <a href="/mahasiswa/dashboard" class="font-medium text-neutral-900 underline underline-offset-2">Ajukan Koreksi Data</a> di beranda bila ada kekeliruan.</span>
             </p>
+        </div>
+
+        <!-- Form Edit Judul Penelitian -->
+        <div class="mt-5 border-t border-neutral-100 pt-5">
+            <div class="mb-3 flex items-start justify-between">
+                <div>
+                    <h3 class="text-[13.5px] font-semibold text-neutral-950">Perbarui Judul Penelitian / Skripsi</h3>
+                    <p class="text-[11.5px] text-neutral-400">Digunakan untuk penerbitan Surat Izin Penelitian (SIP) dan administrasi akademik.</p>
+                </div>
+            </div>
+            <form action="/mahasiswa/profile/update-judul" method="POST" class="space-y-3">
+                <textarea name="judul_penelitian" rows="3" placeholder="Tuliskan judul penelitian / skripsi Anda di sini..."
+                    class="input resize-none">{{ mahasiswa.judul_penelitian if mahasiswa and mahasiswa.judul_penelitian else '' }}</textarea>
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary h-9 px-4 text-[12px]">
+                        <span class="material-symbols-outlined text-[16px]">save</span>
+                        Simpan Judul
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

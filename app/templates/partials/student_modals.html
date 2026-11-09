@@ -59,8 +59,19 @@
             </div>
 
             <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID <span class="font-normal text-neutral-400">(opsional)</span></label>
-                <input type="text" name="wa_id" placeholder="628xxx@c.us — kosongkan untuk otomatis dari No. HP" class="input font-mono">
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Penelitian <span class="font-normal text-neutral-400">(opsional)</span></label>
+                <textarea name="judul_penelitian" rows="2" placeholder="Judul skripsi / riset / tugas akhir mahasiswa" class="input resize-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID <span class="font-normal text-neutral-400">(opsional)</span></label>
+                    <input type="text" name="wa_id" placeholder="628xxx@c.us — otomatis dari No. HP" class="input font-mono">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Password Akun Portal <span class="font-normal text-neutral-400">(opsional)</span></label>
+                    <input type="text" name="password" placeholder="Kosongkan untuk default: mahasiswa123" class="input">
+                </div>
             </div>
 
             <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-4">
@@ -136,8 +147,19 @@
             </div>
 
             <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID</label>
-                <input type="text" id="edit_wa_id" name="wa_id" class="input font-mono" placeholder="628xxx@c.us">
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Penelitian <span class="font-normal text-neutral-400">(opsional)</span></label>
+                <textarea id="edit_judul_penelitian" name="judul_penelitian" rows="2" placeholder="Judul skripsi / riset / tugas akhir mahasiswa" class="input resize-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID</label>
+                    <input type="text" id="edit_wa_id" name="wa_id" class="input font-mono" placeholder="628xxx@c.us">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Reset Password <span class="font-normal text-neutral-400">(opsional)</span></label>
+                    <input type="text" id="edit_password" name="password" placeholder="Kosongkan jika tidak diubah" class="input">
+                </div>
             </div>
 
             <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
@@ -182,6 +204,8 @@
         document.getElementById('edit_email').value = data.email || '';
         document.getElementById('edit_no_hp').value = data.noHp || '';
         document.getElementById('edit_wa_id').value = data.waId || '';
+        document.getElementById('edit_judul_penelitian').value = data.judulPenelitian || '';
+        document.getElementById('edit_password').value = '';
         document.getElementById('edit_resolve_perbaikan').checked = data.pending === 'true';
         const modal = document.getElementById('editStudentModal');
         modal.classList.remove('hidden');
@@ -208,6 +232,7 @@
         tombol.dataset.email = {{ (edit_student.email or '')|tojson }};
         tombol.dataset.noHp = {{ (edit_student.no_hp or '')|tojson }};
         tombol.dataset.waId = {{ (edit_student.wa_id or '')|tojson }};
+        tombol.dataset.judulPenelitian = {{ (edit_student.judul_penelitian or '')|tojson }};
         tombol.dataset.pending = {{ 'true' if edit_student.wa_id and edit_student.wa_id in (pending_wa_ids or []) else 'false' }};
         openEditStudent(tombol);
     });

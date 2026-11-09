@@ -74,32 +74,40 @@
             </span>
 
             <div class="flex items-center gap-2">
-                {% if mahasiswa %}
-                <button type="button" class="btn-primary h-9 px-3.5 text-[12px]" onclick="openEditStudent(this)"
-                    data-id="{{ mahasiswa.id }}"
-                    data-nim="{{ mahasiswa.nim }}"
-                    data-nama="{{ mahasiswa.nama }}"
-                    data-tempat-lahir="{{ mahasiswa.tempat_lahir or '' }}"
-                    data-tanggal-lahir="{{ mahasiswa.tanggal_lahir.isoformat() if mahasiswa.tanggal_lahir else '' }}"
-                    data-prodi-id="{{ mahasiswa.program_studi_id or '' }}"
-                    data-semester="{{ mahasiswa.semester or '' }}"
-                    data-alamat="{{ mahasiswa.alamat or '' }}"
-                    data-email="{{ mahasiswa.email or '' }}"
-                    data-no-hp="{{ mahasiswa.no_hp }}"
-                    data-wa-id="{{ mahasiswa.wa_id or '' }}"
-                    data-pending="{{ 'true' if baru else 'false' }}">
-                    Edit Data
-                </button>
-                {% endif %}
-
-                {% if baru and record.wa_id %}
-                <form action="/admin/perbaikan/resolve" method="POST">
-                    <input type="hidden" name="wa_id" value="{{ record.wa_id }}">
-                    <input type="hidden" name="next" value="{{ request.url.path }}">
-                    <button type="submit" class="btn-secondary h-9 px-3 text-[12px]" title="Tandai selesai">
-                        <span class="material-symbols-outlined text-[17px]">check</span>
+                {% if baru %}
+                    {% if mahasiswa %}
+                    <button type="button" class="btn-primary h-9 px-3.5 text-[12px]" onclick="openEditStudent(this)"
+                        data-id="{{ mahasiswa.id }}"
+                        data-nim="{{ mahasiswa.nim }}"
+                        data-nama="{{ mahasiswa.nama }}"
+                        data-tempat-lahir="{{ mahasiswa.tempat_lahir or '' }}"
+                        data-tanggal-lahir="{{ mahasiswa.tanggal_lahir.isoformat() if mahasiswa.tanggal_lahir else '' }}"
+                        data-prodi-id="{{ mahasiswa.program_studi_id or '' }}"
+                        data-semester="{{ mahasiswa.semester or '' }}"
+                        data-alamat="{{ mahasiswa.alamat or '' }}"
+                        data-email="{{ mahasiswa.email or '' }}"
+                        data-no-hp="{{ mahasiswa.no_hp }}"
+                        data-wa-id="{{ mahasiswa.wa_id or '' }}"
+                        data-judul-penelitian="{{ mahasiswa.judul_penelitian or '' }}"
+                        data-pending="true">
+                        Edit Data
                     </button>
-                </form>
+                    {% endif %}
+
+                    {% if record.wa_id %}
+                    <form action="/admin/perbaikan/resolve" method="POST">
+                        <input type="hidden" name="wa_id" value="{{ record.wa_id }}">
+                        <input type="hidden" name="next" value="{{ request.url.path }}">
+                        <button type="submit" class="btn-secondary h-9 px-3 text-[12px]" title="Tandai selesai">
+                            <span class="material-symbols-outlined text-[17px]">check</span>
+                        </button>
+                    </form>
+                    {% endif %}
+                {% else %}
+                    <span class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11.5px] font-medium text-neutral-500">
+                        <span class="material-symbols-outlined text-[16px] text-green-600">check_circle</span>
+                        Selesai ditindaklanjuti
+                    </span>
                 {% endif %}
             </div>
         </div>

@@ -42,6 +42,7 @@ def _data_surat(mahasiswa) -> dict:
         "tempat_lahir": mahasiswa.tempat_lahir or "Makassar",
         "tanggal_lahir": str(mahasiswa.tanggal_lahir or "15 Mei 2002"),
         "alamat": mahasiswa.alamat or "-",
+        "judul_penelitian": mahasiswa.judul_penelitian or "",
     }
 
 
@@ -171,6 +172,28 @@ def halaman_profil(request: Request, db: Session = Depends(get_db)):
             "success": request.query_params.get("success"),
             "error": request.query_params.get("error"),
         },
+    )
+
+
+@router.post("/profile/update-judul")
+def update_judul_penelitian(
+    request: Request,
+    judul_penelitian: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """Mahasiswa memperbarui judul penelitian / skripsi sendiri via portal web."""
+    user = require_user(request, db)
+    mahasiswa = _ambil_profil(user, db)
+    if not mahasiswa:
+        return RedirectResponse(
+            url="/mahasiswa/profile?error=Data+mahasiswa+tidak+ditemukan!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    mahasiswa.judul_penelitian = judul_penelitian.strip() or None
+    db.commit()
+    return RedirectResponse(
+        url="/mahasiswa/profile?success=Judul+penelitian+berhasil+diperbarui!",
+        status_code=status.HTTP_303_SEE_OTHER,
     )
 
 

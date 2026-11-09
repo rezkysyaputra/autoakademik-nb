@@ -714,10 +714,12 @@ def tambah_mahasiswa(
     email: Optional[str] = Form(None),
     no_hp: str = Form(...),
     wa_id: Optional[str] = Form(None),
+    judul_penelitian: Optional[str] = Form(None),
+    password: Optional[str] = Form(None),
     next: Optional[str] = Form(None),
     db: Session = Depends(get_db),
 ):
-    """Tambah mahasiswa baru. Otomatis buat akun portal (NIM/password default)."""
+    """Tambah mahasiswa baru. Otomatis buat akun portal (NIM/password admin atau default)."""
     require_admin(request, db)
     nim_bersih = nim.strip()
     if db.query(Mahasiswa).filter(Mahasiswa.nim == nim_bersih).first():
@@ -740,16 +742,21 @@ def tambah_mahasiswa(
         no_hp=no_hp.strip(),
         status_mahasiswa=True,
         wa_id=jid_wa,
+        judul_penelitian=judul_penelitian.strip() if (judul_penelitian and judul_penelitian.strip()) else None,
     ))
 
-    # Auto-buat akun portal Mahasiswa dengan password default
-    if not db.query(User).filter(User.username == nim_bersih).first():
+    # Auto-buat akun portal Mahasiswa dengan password yang diset admin (default 'mahasiswa123')
+    pass_final = password.strip() if (password and password.strip()) else "mahasiswa123"
+    akun_lama = db.query(User).filter(User.username == nim_bersih).first()
+    if not akun_lama:
         db.add(User(
             username=nim_bersih,
-            password=hash_password("mahasiswa123"),
+            password=hash_password(pass_final),
             role=UserRole.mahasiswa,
             nim=nim_bersih,
         ))
+    else:
+        akun_lama.password = hash_password(pass_final)
 
     # Inisialisasi sesi chatbot
     if jid_wa and not db.query(SessionChat).filter(SessionChat.wa_id == jid_wa).first():
@@ -776,12 +783,13 @@ def edit_mahasiswa(
     email: Optional[str] = Form(None),
     no_hp: str = Form(...),
     wa_id: Optional[str] = Form(None),
+    judul_penelitian: Optional[str] = Form(None),
+    password: Optional[str] = Form(None),
     resolve_perbaikan: Optional[bool] = Form(False),
     next: Optional[str] = Form(None),
     db: Session = Depends(get_db),
 ):
-    """Edit data mahasiswa. Jika checkbox 'resolve_perbaikan' dicentang,
-    tandai semua permintaan pending jadi selesai dan reset state sesi."""
+    """Edit data mahasiswa & judul penelitian serta reset password akun login."""
     require_admin(request, db)
     mahasiswa = db.query(Mahasiswa).filter(Mahasiswa.id == id).first()
     if not mahasiswa:
@@ -801,6 +809,22 @@ def edit_mahasiswa(
     mahasiswa.no_hp = no_hp
     if wa_id:
         mahasiswa.wa_id = wa_id
+    mahasiswa.judul_penelitian = judul_penelitian.strip() if (judul_penelitian and judul_penelitian.strip()) else None
+
+    # Update password akun portal jika diisi
+    if password and password.strip():
+        user_mhs = db.query(User).filter(
+            (User.username == mahasiswa.nim) | (User.nim == mahasiswa.nim)
+        ).first()
+        if user_mhs:
+            user_mhs.password = hash_password(password.strip())
+        else:
+            db.add(User(
+                username=mahasiswa.nim,
+                password=hash_password(password.strip()),
+                role=UserRole.mahasiswa,
+                nim=mahasiswa.nim,
+            ))
 
     if resolve_perbaikan and mahasiswa.wa_id:
         db.query(PermintaanPerbaikan).filter(

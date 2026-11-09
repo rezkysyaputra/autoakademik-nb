@@ -70,6 +70,7 @@ def _migrasi_kolom():
         "ALTER TABLE surat_template ADD COLUMN tanda_tangan_path VARCHAR(255) NULL",
         "ALTER TABLE surat_template ADD COLUMN penandatangan_list JSON NULL",
         "ALTER TABLE surat_template ADD COLUMN tabel_mahasiswa_field JSON NULL",
+        "ALTER TABLE mahasiswa ADD COLUMN judul_penelitian TEXT NULL",
     ]
     with engine.connect() as koneksi:
         for perintah in migrasi:

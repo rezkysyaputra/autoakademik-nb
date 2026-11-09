@@ -2,10 +2,15 @@
 sapaan/pengajuan surat, catat perbaikan, dan penerbitan PDF + kirim via WAHA.
 """
 
+import hashlib
 import json
+import os
+import re
 import urllib.request
 from typing import Optional
+
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,11 +18,6 @@ from app.schemas import (
     PredictRequest, PredictResponse, GeneratePDFRequest,
     SessionStateRequest, SessionStateResponse, UpdateStateRequest, RecordPerbaikanRequest
 )
-import hashlib
-import os
-
-from fastapi.responses import FileResponse, JSONResponse
-
 from app.ml_service import ml_service
 from app.surat_history import terbitkan_surat_bawaan
 from app.surat_catalog import JENIS_SURAT_MAP
@@ -75,6 +75,16 @@ def cari_mahasiswa(db: Session, nomor_wa: str):
     return db.query(Mahasiswa).filter(
         Mahasiswa.no_hp.contains(short) | Mahasiswa.no_hp.contains(digits)
     ).first()
+
+
+def _ekstrak_revisi_judul(teks: str) -> Optional[str]:
+    """Ekstrak judul baru jika user mengirim pesan 'judul: ...' atau 'revisi judul: ...'."""
+    pola = r"^(?:revisi\s+judul|ubah\s+judul|ganti\s+judul|judul\s*penelitian|judul)\s*[:=]\s*(.+)$"
+    m = re.match(pola, (teks or "").strip(), re.IGNORECASE)
+    if m:
+        val = m.group(1).strip().strip('"\'')
+        return val if len(val) >= 3 else None
+    return None
 
 
 # ---------- Helper: Kirim ke WAHA ----------
@@ -468,6 +478,22 @@ def kirim_sapaan(
         return {"status": 200, "wa_id": jid, "state": "Selesai"}
 
     # --- Cabang 3: koreksi sedang diproses admin, jangan mulai alur baru ---
+    judul_baru = _ekstrak_revisi_judul(raw_text)
+    if judul_baru:
+        mhs_judul = cari_mahasiswa(db, jid)
+        if mhs_judul:
+            mhs_judul.judul_penelitian = judul_baru
+            if sesi:
+                sesi.state = "Awal"
+            db.commit()
+            msg = (
+                f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
+                f"*{judul_baru}*\n\n"
+                "Ketik 'surat' atau nama surat untuk melanjutkan pengajuan surat."
+            )
+            status = _kirim_teks_wa(jid, msg, db=db)
+            return {"status": status, "wa_id": jid, "revisi_judul": True, "judul": judul_baru}
+
     if sesi and sesi.state == "Koreksi Data":
         _kirim_teks_wa(
             jid,
@@ -496,17 +522,19 @@ def kirim_sapaan(
         if template_terdeteksi
         else ""
     )
+    info_judul = f"• Judul Penelitian: {mhs.judul_penelitian}\n" if mhs.judul_penelitian else ""
     sapaan = (
         f"Halo {mhs.nama}! Selamat datang di Pelayanan Administrasi Akademik "
         "Kemahasiswaan AutoAkademik.\n\n"
         "Data Mahasiswa Anda:\n"
         f"• NIM: {mhs.nim}\n"
         f"• Nama: {mhs.nama}\n"
-        f"• Prodi: {mhs.program_studi.nama_prodi if mhs.program_studi else '-'}\n\n"
+        f"• Prodi: {mhs.program_studi.nama_prodi if mhs.program_studi else '-'}\n"
+        f"{info_judul}\n"
         f"{pilihan_surat}"
         f"{_teks_menu_surat(db)}\n\n"
         "Apakah data diri Anda di atas sudah sesuai/benar? (Ketik 'benar' / 'sesuai' "
-        "untuk penerbitan surat, atau ketik perbaikan jika ada kesalahan data)."
+        "untuk penerbitan surat, ketik 'judul: <judul baru>' untuk memperbarui judul penelitian, atau ketik perbaikan jika ada kesalahan data)."
     )
     status = _kirim_teks_wa(jid, sapaan, db=db)
 
@@ -542,6 +570,24 @@ def catat_perbaikan(
     )
 
     sesi = db.query(SessionChat).filter(SessionChat.wa_id == jid).first()
+
+    # Cek apakah pesan sebenarnya revisi judul penelitian langsung
+    judul_baru = _ekstrak_revisi_judul(pesan)
+    if judul_baru:
+        mhs_koreksi = cari_mahasiswa(db, jid)
+        if mhs_koreksi:
+            mhs_koreksi.judul_penelitian = judul_baru
+            if sesi:
+                sesi.state = "Awal"
+            db.commit()
+            _kirim_teks_wa(
+                jid,
+                f"✅ Judul penelitian Anda telah berhasil diperbarui menjadi:\n\n"
+                f"*{judul_baru}*\n\n"
+                "Ketik 'surat' jika ingin mengajukan surat lainnya.",
+                db=db,
+            )
+            return {"pesan": "Judul penelitian diperbarui", "wa_id": jid, "judul": judul_baru}
 
     # Guard: saat validasi data, pesan yang jelas memilih jenis surat bukan
     # permintaan koreksi — perbarui pilihan lalu tunggu konfirmasi ulang
