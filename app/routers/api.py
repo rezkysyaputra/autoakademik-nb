@@ -381,14 +381,16 @@ def ambil_state_sesi(
 
     sesi = db.query(SessionChat).filter(SessionChat.wa_id == jid).first()
     kata_sapaan = ["halo", "selamat", "permisi", "pagi", "siang", "sore", "malam", "ping", "salam", "assalam", "minta", "surat"]
+    kata_reset = ["batal", "reset", "ulang", "cancel", "menu", "mulai ulang"]
     sapaan_terdeteksi = any(k in raw_text for k in kata_sapaan)
+    reset_terdeteksi = any(k in raw_text for k in kata_reset)
 
     if not sesi:
         sesi = SessionChat(wa_id=jid, state="Awal")
         db.add(sesi)
         db.commit()
         db.refresh(sesi)
-    elif sapaan_terdeteksi and sesi.state in ["Koreksi Data", "Selesai"]:
+    elif reset_terdeteksi or (sapaan_terdeteksi and sesi.state in ["Koreksi Data", "Selesai"]):
         sesi.state = "Awal"
         sesi.field_update = None
         db.commit()
