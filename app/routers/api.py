@@ -79,7 +79,7 @@ def cari_mahasiswa(db: Session, nomor_wa: str):
 
 def _ekstrak_revisi_judul(teks: str) -> Optional[str]:
     """Ekstrak judul baru jika user mengirim pesan 'judul: ...' atau 'revisi judul: ...'."""
-    pola = r"^(?:revisi\s+judul|ubah\s+judul|ganti\s+judul|judul\s*penelitian|judul)\s*[:=]\s*(.+)$"
+    pola = r"^(?:revisi\s+judul|ubah\s+judul|ganti\s+judul|isi\s+judul|judul\s*penelitian|judul)\s*[:=]\s*(.+)$"
     m = re.match(pola, (teks or "").strip(), re.IGNORECASE)
     if m:
         val = m.group(1).strip().strip('"\'')
@@ -522,7 +522,11 @@ def kirim_sapaan(
         if template_terdeteksi
         else ""
     )
-    info_judul = f"• Judul Penelitian: {mhs.judul_penelitian}\n" if mhs.judul_penelitian else ""
+    info_judul = (
+        f"• Judul Penelitian: {mhs.judul_penelitian}\n"
+        if mhs.judul_penelitian
+        else "• Judul Penelitian: (Belum diisi - ketik 'judul: <judul Anda>' untuk mengisi)\n"
+    )
     sapaan = (
         f"Halo {mhs.nama}! Selamat datang di Pelayanan Administrasi Akademik "
         "Kemahasiswaan AutoAkademik.\n\n"
@@ -534,7 +538,7 @@ def kirim_sapaan(
         f"{pilihan_surat}"
         f"{_teks_menu_surat(db)}\n\n"
         "Apakah data diri Anda di atas sudah sesuai/benar? (Ketik 'benar' / 'sesuai' "
-        "untuk penerbitan surat, ketik 'judul: <judul baru>' untuk memperbarui judul penelitian, atau ketik perbaikan jika ada kesalahan data)."
+        "untuk penerbitan surat, ketik 'judul: <judul Anda>' untuk mengisi/merevisi judul penelitian, atau ketik 'perbaikan' jika ada kesalahan data)."
     )
     status = _kirim_teks_wa(jid, sapaan, db=db)
 

@@ -11,7 +11,7 @@ from app.models import (
     Mahasiswa, PermintaanPerbaikan, PerbaikanStatus,
     SessionChat, SuratTerbit,
 )
-from app.auth import require_user
+from app.auth import require_user, verify_password, hash_password
 from app.config import settings
 from app.models import SuratTemplate
 from app.surat_history import catat_surat_template
@@ -193,6 +193,40 @@ def update_judul_penelitian(
     db.commit()
     return RedirectResponse(
         url="/mahasiswa/profile?success=Judul+penelitian+berhasil+diperbarui!",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/profile/change-password")
+def ganti_password(
+    request: Request,
+    password_lama: str = Form(...),
+    password_baru: str = Form(...),
+    konfirmasi_password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """Mahasiswa mengganti password akun login sendiri."""
+    user = require_user(request, db)
+    if not verify_password(password_lama, user.password):
+        return RedirectResponse(
+            url="/mahasiswa/profile?error=Password+lama+tidak+sesuai!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    pw_baru = (password_baru or "").strip()
+    if len(pw_baru) < 6:
+        return RedirectResponse(
+            url="/mahasiswa/profile?error=Password+baru+minimal+6+karakter!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if pw_baru != (konfirmasi_password or "").strip():
+        return RedirectResponse(
+            url="/mahasiswa/profile?error=Konfirmasi+password+baru+tidak+cocok!",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    user.password = hash_password(pw_baru)
+    db.commit()
+    return RedirectResponse(
+        url="/mahasiswa/profile?success=Password+berhasil+diperbarui!+Gunakan+password+baru+saat+login+berikutnya.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
