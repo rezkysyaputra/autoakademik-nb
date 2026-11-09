@@ -32,7 +32,7 @@ DEFAULT_BOT_JID = "6285177450629@c.us"
 # Rule-based keywords: model Naive Bayes sering keliru pada kalimat panjang
 # yang memuat dua jenis kata sekaligus
 KONFIRMASI_KEYWORDS = ["benar", "iya", "ya", "sesuai", "betul", "bener", "ok", "oke", "sudah benar", "udah benar"]
-KOREKSI_KEYWORDS = ["salah", "ganti", "ubah", "perbaiki", "koreksi", "beda", "keliru", "tidak benar", "belum benar"]
+KOREKSI_KEYWORDS = ["salah", "ganti", "ubah", "perbaiki", "koreksi", "beda", "keliru", "tidak benar", "belum benar", "judul", "skripsi"]
 
 
 # ---------- Helper: Format & lookup ----------
@@ -79,10 +79,14 @@ def cari_mahasiswa(db: Session, nomor_wa: str):
 
 def _ekstrak_revisi_judul(teks: str) -> Optional[str]:
     """Ekstrak judul baru jika user mengirim pesan 'judul: ...' atau 'revisi judul: ...'."""
-    pola = r"^(?:revisi\s+judul|ubah\s+judul|ganti\s+judul|isi\s+judul|judul\s*penelitian|judul)\s*[:=]\s*(.+)$"
+    pola = (
+        r"^(?:revisi\s+judul|ubah\s+judul|ganti\s+judul|isi\s+judul)"
+        r"(?:\s+(?:penelitian|skripsi|riset|ta))?\s*[:=\-]?\s*(.+)$"
+        r"|^(?:judul)(?:\s+(?:penelitian|skripsi|riset|ta))?\s*[:=\-]\s*(.+)$"
+    )
     m = re.match(pola, (teks or "").strip(), re.IGNORECASE)
     if m:
-        val = m.group(1).strip().strip('"\'')
+        val = (m.group(1) or m.group(2) or "").strip().strip('"\'')
         return val if len(val) >= 3 else None
     return None
 
@@ -352,7 +356,7 @@ def prediksi_intent_model_2(
     Pakai keyword rule-based dulu untuk kalimat panjang — model sering keliru."""
     teks = text or (body.text if body else None) or request.query_params.get("text", "")
     t = teks.lower()
-    if any(k in t for k in KOREKSI_KEYWORDS):
+    if _ekstrak_revisi_judul(teks) or any(k in t for k in KOREKSI_KEYWORDS):
         return PredictResponse(intent="koreksi_data")
     if any(k in t for k in KONFIRMASI_KEYWORDS):
         return PredictResponse(intent="konfirmasi")
@@ -446,6 +450,21 @@ def kirim_sapaan(
 
     # --- Cabang 1: menunggu pilihan jenis surat ---
     if sesi and sesi.state == "Pilih Surat":
+        judul_baru = _ekstrak_revisi_judul(raw_text)
+        if judul_baru:
+            mhs_judul = cari_mahasiswa(db, jid)
+            if mhs_judul:
+                mhs_judul.judul_penelitian = judul_baru
+                db.commit()
+                msg = (
+                    f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
+                    f"*{judul_baru}*\n\n"
+                    f"{_teks_menu_surat(db)}\n\n"
+                    "Silakan balas dengan nomor atau nama layanan surat yang diinginkan."
+                )
+                status = _kirim_teks_wa(jid, msg, db=db)
+                return {"status": status, "wa_id": jid, "revisi_judul": True, "judul": judul_baru}
+
         template_pilihan = _pilih_template_dari_teks(db, raw_text)
         mhs_pilih = cari_mahasiswa(db, jid)
 
@@ -581,14 +600,29 @@ def catat_perbaikan(
         mhs_koreksi = cari_mahasiswa(db, jid)
         if mhs_koreksi:
             mhs_koreksi.judul_penelitian = judul_baru
-            if sesi:
-                sesi.state = "Awal"
+            template_aktif = _template_dari_referensi(db, sesi.field_update) if (sesi and sesi.field_update) else None
+            if template_aktif:
+                pesan_lanjut = (
+                    f"Layanan surat Anda: {template_aktif.nama} ({template_aktif.kode}).\n\n"
+                    "Apakah data diri Anda sekarang sudah sesuai? Ketik 'benar' untuk menerbitkan surat, "
+                    "atau pilih layanan surat lainnya."
+                )
+                if sesi:
+                    sesi.state = "Validasi Data Diri"
+            else:
+                pesan_lanjut = (
+                    "Data Anda telah diperbarui.\n\n"
+                    f"{_teks_menu_surat(db)}\n\n"
+                    "Silakan balas dengan nomor atau nama layanan surat yang diinginkan."
+                )
+                if sesi:
+                    sesi.state = "Pilih Surat"
             db.commit()
             _kirim_teks_wa(
                 jid,
-                f"✅ Judul penelitian Anda telah berhasil diperbarui menjadi:\n\n"
+                f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
                 f"*{judul_baru}*\n\n"
-                "Ketik 'surat' jika ingin mengajukan surat lainnya.",
+                f"{pesan_lanjut}",
                 db=db,
             )
             return {"pesan": "Judul penelitian diperbarui", "wa_id": jid, "judul": judul_baru}
