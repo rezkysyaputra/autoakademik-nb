@@ -479,67 +479,30 @@ def _daftar_penandatangan(template, konteks) -> list[dict]:
     return [legacy] if legacy["nama"] else []
 
 
-class TtdOverlay(Flowable):
-    """Flowable yang menumpuk (overlay) gambar tanda tangan di atas nama
-    pejabat tanpa memakan ruang vertikal berlebih (hemat ~35-40pt).
-    Memastikan dokumen surat resmi muat dalam 1 halaman."""
-
-    def __init__(
-        self,
-        ttd_path: Optional[str],
-        nama_par: Paragraph,
-        nip_par: Optional[Paragraph] = None,
-        lebar_ttd: float = 110,
-        tinggi_ttd: float = 46,
-    ):
-        super().__init__()
-        self.ttd_path = ttd_path
-        self.nama_par = nama_par
-        self.nip_par = nip_par
-        self.lebar_ttd = lebar_ttd
-        self.tinggi_ttd = tinggi_ttd
-
-    def wrap(self, availWidth, availHeight):
-        self.availWidth = availWidth
-        _, self.nama_h = self.nama_par.wrap(availWidth, availHeight)
-        self.nip_h = self.nip_par.wrap(availWidth, availHeight)[1] if self.nip_par else 0
-        has_ttd = bool(self.ttd_path and os.path.exists(self.ttd_path))
-        # ponytail: overlay memangkas gap vertikal 55pt menjadi ~18pt, cukup untuk tumpukan visual.
-        self.gap_atas = (self.tinggi_ttd * 0.42) if has_ttd else 24
-        self.total_h = self.gap_atas + self.nama_h + self.nip_h + 2
-        return availWidth, self.total_h
-
-    def draw(self):
-        canv = self.canv
-        if self.nip_par:
-            self.nip_par.drawOn(canv, 0, 0)
-        self.nama_par.drawOn(canv, 0, self.nip_h)
-
-        if self.ttd_path and os.path.exists(self.ttd_path):
-            canv.saveState()
-            w = min(self.lebar_ttd, self.availWidth * 0.85)
-            h = self.tinggi_ttd
-            x = (self.availWidth - w) / 2
-            # Posisi Y: menumpuk sedikit di atas nama pejabat (overlay tanda tangan)
-            y = self.nip_h + max(0, self.nama_h * 0.15)
-            try:
-                canv.drawImage(self.ttd_path, x, y, width=w, height=h, mask="auto", preserveAspectRatio=True)
-            except Exception:
-                pass
-            canv.restoreState()
-
-
 def _kolom_penandatangan(data: dict, gaya: dict) -> list:
-    """Isi satu kolom tanda tangan: atas nama, jabatan, nama + NIP + overlay ttd."""
+    """Isi satu kolom tanda tangan: atas nama, jabatan, gambar ttd/ruang ttd, nama, dan NIP."""
     flows = []
     if data.get("atas_nama"):
         flows.append(Paragraph(escape_teks(data["atas_nama"]), gaya["ttd"]))
     if data.get("jabatan"):
         flows.append(Paragraph(escape_teks(data["jabatan"]), gaya["ttd"]))
+
     path_ttd = data.get("ttd_path") or data.get("scan_ttd_path")
-    nama_par = Paragraph(f"<b>{escape_teks(data.get('nama', ''))}</b>", gaya["ttd"])
-    nip_par = Paragraph(f"NIP. {escape_teks(data['nip'])}", gaya["ttd"]) if data.get("nip") else None
-    flows.append(TtdOverlay(path_ttd, nama_par, nip_par))
+    if path_ttd and os.path.exists(path_ttd):
+        img = _gambar_dengan_lebar(path_ttd, lebar=110, tinggi_maks=48)
+        if img:
+            img.hAlign = "LEFT"
+            flows.append(Spacer(1, 4))
+            flows.append(img)
+            flows.append(Spacer(1, 4))
+        else:
+            flows.append(Spacer(1, 38))
+    else:
+        flows.append(Spacer(1, 38))
+
+    flows.append(Paragraph(f"<b>{escape_teks(data.get('nama', ''))}</b>", gaya["ttd"]))
+    if data.get("nip"):
+        flows.append(Paragraph(f"NIP. {escape_teks(data['nip'])}", gaya["ttd"]))
     return flows
 
 
