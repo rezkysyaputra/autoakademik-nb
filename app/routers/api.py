@@ -34,7 +34,11 @@ SESSION_TTL_HOURS = 24
 # Rule-based keywords: model Naive Bayes sering keliru pada kalimat panjang
 # yang memuat dua jenis kata sekaligus
 KONFIRMASI_KEYWORDS = ["benar", "iya", "ya", "sesuai", "betul", "bener", "ok", "oke", "sudah benar", "udah benar"]
-KOREKSI_KEYWORDS = ["salah", "ganti", "ubah", "perbaiki", "koreksi", "beda", "keliru", "tidak benar", "belum benar", "judul", "skripsi"]
+KOREKSI_KEYWORDS = [
+    "salah", "ganti", "ubah", "perbaiki", "perbaikan", "perbaik",
+    "koreksi", "beda", "keliru", "tidak benar", "belum benar",
+    "judul", "skripsi", "revisi", "edit", "update"
+]
 
 
 # ---------- Helper: Format & lookup ----------
@@ -463,21 +467,6 @@ def kirim_sapaan(
 
     # --- Cabang 1: menunggu pilihan jenis surat ---
     if sesi and sesi.state == "Pilih Surat":
-        judul_baru = _ekstrak_revisi_judul(raw_text)
-        if judul_baru:
-            mhs_judul = cari_mahasiswa(db, jid)
-            if mhs_judul:
-                mhs_judul.judul_penelitian = judul_baru
-                db.commit()
-                msg = (
-                    f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
-                    f"*{judul_baru}*\n\n"
-                    f"{_teks_menu_surat(db)}\n\n"
-                    "Silakan balas dengan nomor atau nama layanan surat yang diinginkan."
-                )
-                status = _kirim_teks_wa(jid, msg, db=db)
-                return {"status": status, "wa_id": jid, "revisi_judul": True, "judul": judul_baru}
-
         template_pilihan = _pilih_template_dari_teks(db, raw_text)
         mhs_pilih = cari_mahasiswa(db, jid)
 
@@ -485,16 +474,20 @@ def kirim_sapaan(
             hasil = _terbitkan_dan_kirim(db, request, mhs_pilih, template_pilihan, jid, sesi)
             return {"status": hasil["status"], "wa_id": jid, "state": "Selesai", "template": template_pilihan.kode}
 
-        if any(k in raw_text.lower() for k in KOREKSI_KEYWORDS):
-            db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=raw_text, status=PerbaikanStatus.pending))
+        judul_baru = _ekstrak_revisi_judul(raw_text)
+        if judul_baru or any(k in raw_text.lower() for k in KOREKSI_KEYWORDS):
+            isi_catatan = f"[Judul Penelitian] {judul_baru}" if judul_baru else raw_text
+            db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=isi_catatan, status=PerbaikanStatus.pending))
             if sesi:
                 sesi.state = "Koreksi Data"
                 sesi.field_update = None
             db.commit()
             _kirim_teks_wa(
                 jid,
-                "Permintaan perbaikan data Anda telah dicatat. Petugas admin "
-                "akademik akan segera meninjaunya.", db=db)
+                "Permintaan perbaikan data / pengajuan judul Anda telah dicatat oleh sistem. "
+                "Petugas Admin Akademik akan segera meninjau dan memperbarui data Anda.",
+                db=db,
+            )
             return {"status": 200, "wa_id": jid, "state": "Koreksi Data"}
 
         _kirim_menu_pilihan(jid, "Maaf, pilihan belum dikenali. Silakan pilih layanan surat yang diinginkan:")
@@ -509,23 +502,7 @@ def kirim_sapaan(
             "Ketik 'surat' bila ingin mengajukan surat lainnya.", db=db)
         return {"status": 200, "wa_id": jid, "state": "Selesai"}
 
-    # --- Cabang 3: koreksi sedang diproses admin, jangan mulai alur baru ---
-    judul_baru = _ekstrak_revisi_judul(raw_text)
-    if judul_baru:
-        mhs_judul = cari_mahasiswa(db, jid)
-        if mhs_judul:
-            mhs_judul.judul_penelitian = judul_baru
-            if sesi:
-                sesi.state = "Awal"
-            db.commit()
-            msg = (
-                f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
-                f"*{judul_baru}*\n\n"
-                "Ketik 'surat' atau nama surat untuk melanjutkan pengajuan surat."
-            )
-            status = _kirim_teks_wa(jid, msg, db=db)
-            return {"status": status, "wa_id": jid, "revisi_judul": True, "judul": judul_baru}
-
+    # --- Cabang 3: koreksi sedang diproses admin ---
     if sesi and sesi.state == "Koreksi Data":
         _kirim_teks_wa(
             jid,
@@ -557,7 +534,7 @@ def kirim_sapaan(
     info_judul = (
         f"• Judul Penelitian: *{mhs.judul_penelitian}*\n"
         if mhs.judul_penelitian
-        else "• Judul Penelitian: _(Belum diisi - ketik 'judul: <judul Anda>')_\n"
+        else "• Judul Penelitian: _(Belum diisi)_\n"
     )
     sapaan = (
         f"Halo *{mhs.nama}*! Selamat datang di Pelayanan Administrasi Akademik AutoAkademik.\n\n"
@@ -569,9 +546,8 @@ def kirim_sapaan(
         f"{pilihan_surat}"
         f"{_teks_menu_surat(db)}\n\n"
         "Apakah data diri Anda di atas sudah sesuai?\n"
-        "👉 Ketik *benar* untuk konfirmasi dan terbitkan surat\n"
-        "👉 Ketik *judul: <judul Anda>* untuk mengisi/memperbarui judul\n"
-        "👉 Ketik *perbaikan* jika terdapat kesalahan data\n"
+        "👉 Ketik *benar* jika data sudah sesuai untuk menerbitkan surat\n"
+        "👉 Ketik *perbaikan* jika ingin mengubah data atau mengajukan judul penelitian\n"
         "_(Ketik 'batal' untuk mengulang dari awal)_"
     )
     status = _kirim_teks_wa(jid, sapaan, db=db)
@@ -609,38 +585,9 @@ def catat_perbaikan(
 
     sesi = db.query(SessionChat).filter(SessionChat.wa_id == jid).first()
 
-    # Cek apakah pesan sebenarnya revisi judul penelitian langsung
+    # Format rapi jika terdeteksi pengajuan judul
     judul_baru = _ekstrak_revisi_judul(pesan)
-    if judul_baru:
-        mhs_koreksi = cari_mahasiswa(db, jid)
-        if mhs_koreksi:
-            mhs_koreksi.judul_penelitian = judul_baru
-            template_aktif = _template_dari_referensi(db, sesi.field_update) if (sesi and sesi.field_update) else None
-            if template_aktif:
-                pesan_lanjut = (
-                    f"Layanan surat Anda: {template_aktif.nama} ({template_aktif.kode}).\n\n"
-                    "Apakah data diri Anda sekarang sudah sesuai? Ketik 'benar' untuk menerbitkan surat, "
-                    "atau pilih layanan surat lainnya."
-                )
-                if sesi:
-                    sesi.state = "Validasi Data Diri"
-            else:
-                pesan_lanjut = (
-                    "Data Anda telah diperbarui.\n\n"
-                    f"{_teks_menu_surat(db)}\n\n"
-                    "Silakan balas dengan nomor atau nama layanan surat yang diinginkan."
-                )
-                if sesi:
-                    sesi.state = "Pilih Surat"
-            db.commit()
-            _kirim_teks_wa(
-                jid,
-                f"✅ Judul penelitian Anda berhasil diperbarui menjadi:\n\n"
-                f"*{judul_baru}*\n\n"
-                f"{pesan_lanjut}",
-                db=db,
-            )
-            return {"pesan": "Judul penelitian diperbarui", "wa_id": jid, "judul": judul_baru}
+    isi_catatan = f"[Judul Penelitian] {judul_baru}" if judul_baru else pesan
 
     # Guard: saat validasi data, pesan yang jelas memilih jenis surat bukan
     # permintaan koreksi — perbarui pilihan lalu tunggu konfirmasi ulang
@@ -653,10 +600,10 @@ def catat_perbaikan(
                 jid,
                 f"Layanan surat diperbarui ke: {template_pilihan.nama} ({template_pilihan.kode}).\n\n"
                 "Apakah data diri Anda sudah sesuai? Ketik 'benar' untuk "
-                "menerbitkan surat, atau tuliskan perbaikan bila ada data keliru.", db=db)
+                "menerbitkan surat, atau ketik 'perbaikan' bila ada data keliru.", db=db)
             return {"pesan": "Layanan surat diperbarui", "wa_id": jid, "template": template_pilihan.kode}
 
-    db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=pesan, status=PerbaikanStatus.pending))
+    db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=isi_catatan, status=PerbaikanStatus.pending))
 
     if not sesi:
         sesi = SessionChat(wa_id=jid, state="Koreksi Data")
@@ -668,8 +615,10 @@ def catat_perbaikan(
 
     _kirim_teks_wa(
         jid,
-        "Permintaan perbaikan data Anda telah dicatat oleh sistem. Petugas admin "
-        "akademik akan segera meninjau dan memperbarui data Anda.", db=db)
+        "Permintaan perbaikan data / pengajuan judul penelitian Anda telah dicatat oleh sistem. "
+        "Petugas Admin Akademik akan segera meninjau dan memperbarui data Anda.",
+        db=db,
+    )
     return {"pesan": "Permintaan perbaikan tercatat", "wa_id": jid}
 
 
