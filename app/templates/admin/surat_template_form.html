@@ -59,6 +59,18 @@
     <div class="card p-5">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kode Template <span class="text-red-500">*</span></label>
+                <input type="text" name="kode" required value="{{ values.kode }}" placeholder="BEBAS_AKADEMIK"
+                    class="input font-mono uppercase">
+            </div>
+            <div>
+                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nama Template <span class="text-red-500">*</span></label>
+                <input type="text" name="nama" required value="{{ values.nama }}" placeholder="Surat Keterangan Bebas Akademik" class="input">
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
                 <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Surat <span class="text-red-500">*</span></label>
                 <input type="text" id="inputJudul" name="judul" required value="{{ values.judul }}"
                     placeholder="SURAT KETERANGAN AKTIF KULIAH" class="input">
@@ -79,8 +91,55 @@
         </div>
 
         <div class="mt-4">
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Pembuka</label>
+            <textarea name="pembuka" rows="2" data-placeholder-target class="input resize-y leading-6"
+                placeholder="Yang bertanda tangan di bawah ini menerangkan bahwa:">{{ values.pembuka }}</textarea>
+            <p class="mt-1 text-[10.5px] text-neutral-400">Kalimat pengantar sebelum tabel data mahasiswa.</p>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-neutral-200 bg-neutral-50/50 p-3.5">
+            <label class="flex cursor-pointer items-start gap-3">
+                <input type="checkbox" id="checkTabelMhs" name="tampilkan_tabel_mahasiswa" value="on" {% if values.tampilkan_tabel_mahasiswa %}checked{% endif %}
+                    class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                <div>
+                    <span class="text-[12px] font-semibold leading-5 text-neutral-800">Tampilkan Tabel Identitas Mahasiswa</span>
+                    <p class="text-[10.5px] text-neutral-400">Pilih kolom identitas mahasiswa yang dimunculkan pada surat.</p>
+                </div>
+            </label>
+
+            <!-- Pilihan field yang ingin ditampilkan -->
+            <div id="pilihanFieldMhs" class="ml-7 mt-2.5 rounded-lg border border-neutral-200 bg-white p-3 {% if not values.tampilkan_tabel_mahasiswa %}hidden{% endif %}">
+                <p class="mb-2 text-[11px] font-semibold text-neutral-700">Pilih data mahasiswa yang ditampilkan:</p>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {% set daftar_opsi = [
+                        ('nama', 'Nama Lengkap'),
+                        ('nim', 'NIM'),
+                        ('ttl', 'Tempat, Tgl Lahir'),
+                        ('prodi', 'Program Studi'),
+                        ('fakultas', 'Fakultas'),
+                        ('semester', 'Semester'),
+                        ('alamat', 'Alamat Domisili'),
+                        ('email', 'Email'),
+                        ('no_hp', 'No. WhatsApp')
+                    ] %}
+                    {% for k, lbl in daftar_opsi %}
+                    <label class="flex items-center gap-2 text-[11.5px] text-neutral-700 cursor-pointer">
+                        <input type="checkbox" name="tabel_field" value="{{ k }}"
+                            {% if k in values.tabel_field %}checked{% endif %}
+                            class="h-3.5 w-3.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                        <span>{{ lbl }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
             <div class="mb-1.5 flex items-center justify-between">
-                <label class="block text-[11.5px] font-semibold text-neutral-700">Isi Surat (Format ala Word)</label>
+                <div>
+                    <label class="block text-[11.5px] font-semibold text-neutral-700">Isi Surat</label>
+                    <p class="text-[10.5px] text-neutral-400">Redaksi isi utama surat keterangan / permohonan.</p>
+                </div>
                 <button type="button" onclick="toggleEditorMode()" id="btnToggleMode" class="btn-ghost h-6 px-2 text-[10.5px]">
                     <span class="material-symbols-outlined text-[14px]">code</span>
                     <span id="labelMode">Lihat Kode</span>
@@ -153,6 +212,13 @@
                 </button>
                 {% endfor %}
             </div>
+        </div>
+
+        <div class="mt-4">
+            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Penutup</label>
+            <textarea name="penutup" rows="2" data-placeholder-target class="input resize-y leading-6"
+                placeholder="Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.">{{ values.penutup }}</textarea>
+            <p class="mt-1 text-[10.5px] text-neutral-400">Kalimat penutup setelah isi surat dan sebelum blok tanda tangan.</p>
         </div>
 
         <!-- Penandatangan Surat (Bisa lebih dari 1) -->
@@ -250,15 +316,6 @@
             <div class="space-y-4 border-t border-neutral-100 px-3.5 py-4">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kode Template <span class="text-red-500">*</span></label>
-                        <input type="text" name="kode" required value="{{ values.kode }}" placeholder="BEBAS_AKADEMIK"
-                            class="input font-mono uppercase">
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Nama Template <span class="text-red-500">*</span></label>
-                        <input type="text" name="nama" required value="{{ values.nama }}" placeholder="Surat Keterangan Bebas Akademik" class="input">
-                    </div>
-                    <div>
                         <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Kategori</label>
                         <input type="text" name="kategori" value="{{ values.kategori }}" placeholder="Keterangan / Izin / Rekomendasi" class="input">
                     </div>
@@ -268,56 +325,7 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Pembuka</label>
-                    <textarea name="pembuka" rows="4" data-placeholder-target class="input resize-y leading-6"
-                        placeholder="Yang bertanda tangan di bawah ini:&#10;Nama : {{ '{{penandatangan_nama}}' }}">{{ values.pembuka }}</textarea>
-                </div>
-
-                <div>
-                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Paragraf Penutup</label>
-                    <textarea name="penutup" rows="3" data-placeholder-target class="input resize-y leading-6"
-                        placeholder="Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.">{{ values.penutup }}</textarea>
-                </div>
-
                 <div class="space-y-3">
-                    <div>
-                        <label class="flex cursor-pointer items-start gap-3">
-                            <input type="checkbox" id="checkTabelMhs" name="tampilkan_tabel_mahasiswa" value="on" {% if values.tampilkan_tabel_mahasiswa %}checked{% endif %}
-                                class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
-                            <div>
-                                <span class="text-[12px] font-medium leading-5 text-neutral-700">Tampilkan tabel identitas mahasiswa di surat.</span>
-                                <p class="text-[10.5px] text-neutral-400">Pilih field data mahasiswa yang ingin dimunculkan dalam tabel surat.</p>
-                            </div>
-                        </label>
-
-                        <!-- Pilihan field yang ingin ditampilkan -->
-                        <div id="pilihanFieldMhs" class="ml-7 mt-2.5 rounded-lg border border-neutral-200 bg-neutral-50/80 p-3 {% if not values.tampilkan_tabel_mahasiswa %}hidden{% endif %}">
-                            <p class="mb-2 text-[11px] font-semibold text-neutral-700">Pilih data mahasiswa yang ditampilkan:</p>
-                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                {% set daftar_opsi = [
-                                    ('nama', 'Nama Lengkap'),
-                                    ('nim', 'NIM'),
-                                    ('ttl', 'Tempat, Tgl Lahir'),
-                                    ('prodi', 'Program Studi'),
-                                    ('fakultas', 'Fakultas'),
-                                    ('semester', 'Semester'),
-                                    ('alamat', 'Alamat Domisili'),
-                                    ('email', 'Email'),
-                                    ('no_hp', 'No. WhatsApp')
-                                ] %}
-                                {% for k, lbl in daftar_opsi %}
-                                <label class="flex items-center gap-2 text-[11.5px] text-neutral-700 cursor-pointer">
-                                    <input type="checkbox" name="tabel_field" value="{{ k }}"
-                                        {% if k in values.tabel_field %}checked{% endif %}
-                                        class="h-3.5 w-3.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
-                                    <span>{{ lbl }}</span>
-                                </label>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
-
                     <label class="flex cursor-pointer items-start gap-3">
                         <input type="checkbox" name="aktif" value="on" {% if values.aktif %}checked{% endif %}
                             class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
