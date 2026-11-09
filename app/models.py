@@ -129,9 +129,11 @@ class SuratTemplate(Base):
     penandatangan_pangkat_gol = Column(String(100), nullable=True)
     penandatangan_jabatan = Column(String(150), nullable=True)
     penandatangan_atas_nama = Column(String(100), nullable=True)  # mis. "a.n. Dekan"
-    tanda_tangan_path = Column(String(255), nullable=True)  # gambar scan tanda tangan (storage/branding/)
+    tanda_tangan_path = Column(String(255), nullable=True)  # gambar ttd penandatangan utama (kompatibilitas lama)
+    penandatangan_list = Column(JSON, nullable=True)  # list[dict] multi penandatangan: nama/nip/pangkat/jabatan/atas_nama/ttd
 
     tampilkan_tabel_mahasiswa = Column(Boolean, default=True)
+    tabel_mahasiswa_field = Column(JSON, nullable=True)  # list[str] field identitas yang tampil di tabel surat
     custom_fields = Column(JSON, nullable=True)  # list[dict] key/label/tipe/wajib
 
     aktif = Column(Boolean, default=True, nullable=False)

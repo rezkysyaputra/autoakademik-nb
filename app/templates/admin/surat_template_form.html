@@ -79,11 +79,60 @@
         </div>
 
         <div class="mt-4">
-            <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Isi Surat</label>
-            <textarea id="inputIsi" name="isi_template" rows="9"
+            <div class="mb-1.5 flex items-center justify-between">
+                <label class="block text-[11.5px] font-semibold text-neutral-700">Isi Surat (Format ala Word)</label>
+                <button type="button" onclick="toggleEditorMode()" id="btnToggleMode" class="btn-ghost h-6 px-2 text-[10.5px]">
+                    <span class="material-symbols-outlined text-[14px]">code</span>
+                    <span id="labelMode">Lihat Kode</span>
+                </button>
+            </div>
+
+            <!-- Toolbar Word -->
+            <div class="flex flex-wrap items-center gap-1 rounded-t-lg border border-neutral-300 bg-neutral-100/80 px-2 py-1.5 text-neutral-700" id="editorToolbar">
+                <button type="button" onclick="formatDoc('bold')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Tebal (Ctrl+B)">
+                    <span class="material-symbols-outlined text-[17px]">format_bold</span>
+                </button>
+                <button type="button" onclick="formatDoc('italic')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Miring (Ctrl+I)">
+                    <span class="material-symbols-outlined text-[17px]">format_italic</span>
+                </button>
+                <button type="button" onclick="formatDoc('underline')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Garis Bawah (Ctrl+U)">
+                    <span class="material-symbols-outlined text-[17px]">format_underlined</span>
+                </button>
+                <button type="button" onclick="formatDoc('strikeThrough')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Coret">
+                    <span class="material-symbols-outlined text-[17px]">strikethrough_s</span>
+                </button>
+                <span class="h-4 w-px bg-neutral-300"></span>
+                <button type="button" onclick="formatDoc('justifyLeft')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Rata Kiri">
+                    <span class="material-symbols-outlined text-[17px]">format_align_left</span>
+                </button>
+                <button type="button" onclick="formatDoc('justifyCenter')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Rata Tengah">
+                        <span class="material-symbols-outlined text-[17px]">format_align_center</span>
+                </button>
+                <button type="button" onclick="formatDoc('justifyRight')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Rata Kanan">
+                    <span class="material-symbols-outlined text-[17px]">format_align_right</span>
+                </button>
+                <button type="button" onclick="formatDoc('justifyFull')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Rata Kanan Kiri (Justify)">
+                    <span class="material-symbols-outlined text-[17px]">format_align_justify</span>
+                </button>
+                <span class="h-4 w-px bg-neutral-300"></span>
+                <button type="button" onclick="formatDoc('insertUnorderedList')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Daftar Bullet">
+                    <span class="material-symbols-outlined text-[17px]">format_list_bulleted</span>
+                </button>
+                <button type="button" onclick="formatDoc('insertOrderedList')" class="rounded p-1 transition-colors hover:bg-neutral-200" title="Daftar Nomor">
+                    <span class="material-symbols-outlined text-[17px]">format_list_numbered</span>
+                </button>
+            </div>
+
+            <!-- Contenteditable Editor Visual -->
+            <div id="editorVisual" contenteditable="true"
                 data-placeholder-target
-                placeholder="Yang bertanda tangan di bawah ini menerangkan bahwa {{ '{{nama}}' }} dengan NIM {{ '{{nim}}' }}, mahasiswa Program Studi {{ '{{prodi}}' }} ..."
-                class="input resize-y leading-6">{{ values.isi_template }}</textarea>
+                class="min-h-[160px] max-h-[380px] overflow-y-auto rounded-b-lg border-x border-b border-neutral-300 bg-white p-3 text-[13px] leading-relaxed text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900">
+            </div>
+
+            <!-- Textarea Form (disinkronkan dengan visual) -->
+            <textarea id="inputIsi" name="isi_template" rows="8"
+                data-placeholder-target
+                class="input hidden rounded-b-lg font-mono text-[12px] leading-5">{{ values.isi_template }}</textarea>
         </div>
 
         <!-- Placeholder chips -->
@@ -106,16 +155,89 @@
             </div>
         </div>
 
-        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Penandatangan</label>
-                <input type="text" id="inputPenandatangan" name="penandatangan_nama" value="{{ values.penandatangan_nama }}"
-                    placeholder="Dr. Hj. Rahmawati, M.Pd." class="input">
+        <!-- Penandatangan Surat (Bisa lebih dari 1) -->
+        <div class="mt-5 rounded-xl border border-neutral-200 bg-neutral-50/50 p-4">
+            <div class="mb-3 flex items-center justify-between">
+                <div>
+                    <h3 class="text-[12.5px] font-semibold text-neutral-900">Penandatangan Surat</h3>
+                    <p class="text-[11px] text-neutral-500">Bisa satu (posisi kanan) atau lebih dari satu berdampingan (mis. Ketua Jurusan &amp; Dekan).</p>
+                </div>
+                <button type="button" onclick="tambahPenandatangan()" class="btn-secondary h-8 px-2.5 text-[11px]">
+                    <span class="material-symbols-outlined text-[16px]">add</span>
+                    Tambah Penandatangan
+                </button>
             </div>
-            <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Jabatan</label>
-                <input type="text" id="inputJabatan" name="penandatangan_jabatan" value="{{ values.penandatangan_jabatan }}"
-                    placeholder="Wakil Rektor I" class="input">
+
+            <div id="penandatanganContainer" class="space-y-3">
+                {% for p in values.penandatangan %}
+                <div class="penandatangan-card rounded-lg border border-neutral-200 bg-white p-3.5 shadow-sm">
+                    <div class="mb-2.5 flex items-center justify-between border-b border-neutral-100 pb-2">
+                        <span class="text-[11.5px] font-semibold text-neutral-800">
+                            Penandatangan <span class="penandatangan-nomor">{{ loop.index }}</span>
+                        </span>
+                        <button type="button" onclick="hapusPenandatangan(this)"
+                            class="btn-hapus-signer text-neutral-400 hover:text-red-600 transition-colors {% if loop.first and loop.length == 1 %}hidden{% endif %}"
+                            title="Hapus penandatangan ini">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div class="sm:col-span-2 lg:col-span-1">
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Nama Lengkap &amp; Gelar <span class="text-red-500">*</span></label>
+                            <input type="text" name="td_nama" value="{{ p.nama }}" required
+                                placeholder="Dr. Hj. Rahmawati, M.Pd." class="input h-9 text-[12px]">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Jabatan <span class="text-red-500">*</span></label>
+                            <input type="text" name="td_jabatan" value="{{ p.jabatan }}" required
+                                placeholder="Dekan / Ketua Jurusan" class="input h-9 text-[12px]">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">NIP</label>
+                            <input type="text" name="td_nip" value="{{ p.nip }}"
+                                placeholder="19850601 201504 1 002" class="input h-9 font-mono text-[11.5px]">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Pangkat / Golongan</label>
+                            <input type="text" name="td_pangkat" value="{{ p.pangkat_gol }}"
+                                placeholder="Pembina / IV/a" class="input h-9 text-[12px]">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Atas Nama</label>
+                            <input type="text" name="td_atas_nama" value="{{ p.atas_nama }}"
+                                placeholder="mis. a.n. Dekan" class="input h-9 text-[12px]">
+                        </div>
+                        <input type="hidden" name="td_ttd_path" value="{{ p.ttd_path|default('') }}">
+
+                        <!-- TTD image per penandatangan -->
+                        <div class="sm:col-span-2 lg:col-span-1">
+                            <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Gambar Tanda Tangan</label>
+                            {% if template_id %}
+                                {% if p.ttd_path %}
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-9 w-20 items-center justify-center rounded border border-neutral-200 bg-neutral-50">
+                                        <img src="/admin/surat/template/{{ template_id }}/ttd?idx={{ loop.index0 }}" alt="TTD" class="max-h-8 max-w-[70px] object-contain">
+                                    </div>
+                                    <button type="button" onclick="hapusTTDSigner({{ loop.index0 }})" class="btn-ghost h-9 px-2 text-[11px] text-red-600 hover:bg-red-50">
+                                        <span class="material-symbols-outlined text-[15px]">delete</span>
+                                        Hapus TTD
+                                    </button>
+                                </div>
+                                {% else %}
+                                <div class="flex items-center gap-1.5">
+                                    <input type="file" accept=".png,.jpg,.jpeg" class="w-full text-[10.5px] file:mr-1 file:rounded file:border-0 file:bg-neutral-100 file:px-2 file:py-1 file:text-[10.5px]">
+                                    <button type="button" onclick="unggahTTDSigner({{ loop.index0 }}, this)" class="btn-secondary h-8 px-2 text-[10.5px] shrink-0">
+                                        Unggah
+                                    </button>
+                                </div>
+                                {% endif %}
+                            {% else %}
+                            <p class="text-[10px] text-neutral-400">Simpan template terlebih dahulu untuk mengunggah scan tanda tangan.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
             </div>
         </div>
 
@@ -158,27 +280,44 @@
                         placeholder="Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.">{{ values.penutup }}</textarea>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="space-y-3">
                     <div>
-                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">NIP</label>
-                        <input type="text" name="penandatangan_nip" value="{{ values.penandatangan_nip }}" class="input font-mono">
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Pangkat / Golongan</label>
-                        <input type="text" name="penandatangan_pangkat_gol" value="{{ values.penandatangan_pangkat_gol }}" class="input">
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Atas Nama</label>
-                        <input type="text" name="penandatangan_atas_nama" value="{{ values.penandatangan_atas_nama }}" placeholder="a.n. Dekan" class="input">
-                    </div>
-                </div>
+                        <label class="flex cursor-pointer items-start gap-3">
+                            <input type="checkbox" id="checkTabelMhs" name="tampilkan_tabel_mahasiswa" value="on" {% if values.tampilkan_tabel_mahasiswa %}checked{% endif %}
+                                class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                            <div>
+                                <span class="text-[12px] font-medium leading-5 text-neutral-700">Tampilkan tabel identitas mahasiswa di surat.</span>
+                                <p class="text-[10.5px] text-neutral-400">Pilih field data mahasiswa yang ingin dimunculkan dalam tabel surat.</p>
+                            </div>
+                        </label>
 
-                <div class="space-y-2.5">
-                    <label class="flex cursor-pointer items-start gap-3">
-                        <input type="checkbox" name="tampilkan_tabel_mahasiswa" value="on" {% if values.tampilkan_tabel_mahasiswa %}checked{% endif %}
-                            class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
-                        <span class="text-[12px] leading-5 text-neutral-700">Tampilkan tabel identitas mahasiswa (Nama, NIM, TTL, Prodi, Fakultas, Semester, Alamat).</span>
-                    </label>
+                        <!-- Pilihan field yang ingin ditampilkan -->
+                        <div id="pilihanFieldMhs" class="ml-7 mt-2.5 rounded-lg border border-neutral-200 bg-neutral-50/80 p-3 {% if not values.tampilkan_tabel_mahasiswa %}hidden{% endif %}">
+                            <p class="mb-2 text-[11px] font-semibold text-neutral-700">Pilih data mahasiswa yang ditampilkan:</p>
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                {% set daftar_opsi = [
+                                    ('nama', 'Nama Lengkap'),
+                                    ('nim', 'NIM'),
+                                    ('ttl', 'Tempat, Tgl Lahir'),
+                                    ('prodi', 'Program Studi'),
+                                    ('fakultas', 'Fakultas'),
+                                    ('semester', 'Semester'),
+                                    ('alamat', 'Alamat Domisili'),
+                                    ('email', 'Email'),
+                                    ('no_hp', 'No. WhatsApp')
+                                ] %}
+                                {% for k, lbl in daftar_opsi %}
+                                <label class="flex items-center gap-2 text-[11.5px] text-neutral-700 cursor-pointer">
+                                    <input type="checkbox" name="tabel_field" value="{{ k }}"
+                                        {% if k in values.tabel_field %}checked{% endif %}
+                                        class="h-3.5 w-3.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
+                                    <span>{{ lbl }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
                     <label class="flex cursor-pointer items-start gap-3">
                         <input type="checkbox" name="aktif" value="on" {% if values.aktif %}checked{% endif %}
                             class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
@@ -194,49 +333,6 @@
                             class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900">
                         <span class="text-[12px] leading-5 text-neutral-700">Bisa diterbitkan lewat bot WhatsApp (surat bawaan SKAK/SIP/SKM/SAP).</span>
                     </label>
-                </div>
-
-                <!-- Gambar tanda tangan -->
-                <div class="rounded-lg border border-neutral-200 p-3.5">
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[12px] font-semibold text-neutral-700">Gambar Tanda Tangan</p>
-                            <p class="mt-0.5 text-[10.5px] text-neutral-400">PNG/JPG transparan, maks 2 MB. Tampil di atas nama penandatangan.</p>
-                        </div>
-                        {% if template_id and values.tanda_tangan_path %}
-                        {# Tombol terikat form terpisah via attribute form= (form tidak boleh nested di form utama) #}
-                        <button type="submit" form="ttdHapusForm"
-                            onclick="return confirm('Hapus gambar tanda tangan?')"
-                            class="btn-ghost h-8 px-2.5 text-[11px] hover:bg-red-50 hover:text-red-600">
-                            <span class="material-symbols-outlined text-[16px]">delete</span>
-                            Hapus
-                        </button>
-                        {% endif %}
-                    </div>
-
-                    {% if template_id %}
-                    <div class="mt-3 flex items-center gap-4">
-                        <div class="flex h-20 w-32 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-white">
-                            {% if values.tanda_tangan_path %}
-                            <img src="/admin/surat/template/{{ template_id }}/ttd" alt="Tanda tangan" class="max-h-[72px] max-w-[120px] object-contain">
-                            {% else %}
-                            <span class="text-[10.5px] text-neutral-300">Belum ada gambar</span>
-                            {% endif %}
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input type="file" name="file" form="ttdUploadForm" accept=".png,.jpg,.jpeg" required
-                                class="text-[11px] text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-[11px] file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200">
-                            <button type="submit" form="ttdUploadForm" class="btn-secondary h-9 px-3 text-[11.5px]">
-                                <span class="material-symbols-outlined text-[15px]">upload</span>
-                                Unggah
-                            </button>
-                        </div>
-                    </div>
-                    {% else %}
-                    <p class="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-[11px] text-neutral-500">
-                        Simpan template terlebih dahulu untuk mengunggah gambar tanda tangan.
-                    </p>
-                    {% endif %}
                 </div>
             </div>
         </details>
@@ -298,9 +394,14 @@
 {% if template_id %}
 {# Form terpisah untuk ttd — HARUS di luar form utama: form bersarang dibuang browser #}
 <form id="ttdUploadForm" action="/admin/surat/template/{{ template_id }}/upload-ttd"
-    method="POST" enctype="multipart/form-data" class="hidden"></form>
+    method="POST" enctype="multipart/form-data" class="hidden">
+    <input type="hidden" name="idx" id="ttdUploadIdx" value="0">
+    <input type="file" name="file" id="ttdUploadFile" accept=".png,.jpg,.jpeg">
+</form>
 <form id="ttdHapusForm" action="/admin/surat/template/{{ template_id }}/hapus-ttd"
-    method="POST" class="hidden"></form>
+    method="POST" class="hidden">
+    <input type="hidden" name="idx" id="ttdHapusIdx" value="0">
+</form>
 {% endif %}
 
 <!-- Pratinjau PDF asli (di bawah form, lebar penuh) -->
@@ -316,6 +417,48 @@
         <iframe id="previewPdf" class="h-[900px] w-full" title="Pratinjau PDF surat"></iframe>
     </div>
 </div>
+
+<template id="penandatanganRowTemplate">
+    <div class="penandatangan-card rounded-lg border border-neutral-200 bg-white p-3.5 shadow-sm">
+        <div class="mb-2.5 flex items-center justify-between border-b border-neutral-100 pb-2">
+            <span class="text-[11.5px] font-semibold text-neutral-800">
+                Penandatangan <span class="penandatangan-nomor">1</span>
+            </span>
+            <button type="button" onclick="hapusPenandatangan(this)"
+                class="btn-hapus-signer text-neutral-400 hover:text-red-600 transition-colors"
+                title="Hapus penandatangan ini">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="sm:col-span-2 lg:col-span-1">
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Nama Lengkap &amp; Gelar <span class="text-red-500">*</span></label>
+                <input type="text" name="td_nama" required placeholder="Dr. Hj. Rahmawati, M.Pd." class="input h-9 text-[12px]">
+            </div>
+            <div>
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Jabatan <span class="text-red-500">*</span></label>
+                <input type="text" name="td_jabatan" required placeholder="Dekan / Ketua Jurusan" class="input h-9 text-[12px]">
+            </div>
+            <div>
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">NIP</label>
+                <input type="text" name="td_nip" placeholder="19850601 201504 1 002" class="input h-9 font-mono text-[11.5px]">
+            </div>
+            <div>
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Pangkat / Golongan</label>
+                <input type="text" name="td_pangkat" placeholder="Pembina / IV/a" class="input h-9 text-[12px]">
+            </div>
+            <div>
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Atas Nama</label>
+                <input type="text" name="td_atas_nama" placeholder="mis. a.n. Dekan" class="input h-9 text-[12px]">
+            </div>
+            <input type="hidden" name="td_ttd_path" value="">
+            <div class="sm:col-span-2 lg:col-span-1">
+                <label class="mb-1 block text-[11px] font-semibold text-neutral-700">Gambar Tanda Tangan</label>
+                <p class="text-[10px] text-neutral-400">Simpan template terlebih dahulu untuk mengunggah scan TTD.</p>
+            </div>
+        </div>
+    </div>
+</template>
 
 <template id="fieldRowTemplate">
     <div class="field-row grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-12">
@@ -340,6 +483,117 @@
 
 {% block scripts %}
 <script>
+    // Rich Text Editor ala Word
+    const editorVisual = document.getElementById('editorVisual');
+    const inputIsi = document.getElementById('inputIsi');
+
+    if (editorVisual && inputIsi) {
+        editorVisual.innerHTML = inputIsi.value || '';
+        editorVisual.addEventListener('input', function () {
+            inputIsi.value = editorVisual.innerHTML;
+            perbaruiPratinjauDebounce();
+        });
+        inputIsi.addEventListener('input', function () {
+            editorVisual.innerHTML = inputIsi.value;
+            perbaruiPratinjauDebounce();
+        });
+    }
+
+    function formatDoc(cmd, val = null) {
+        if (!editorVisual) return;
+        editorVisual.focus();
+        document.execCommand(cmd, false, val);
+        if (inputIsi) {
+            inputIsi.value = editorVisual.innerHTML;
+            perbaruiPratinjauDebounce();
+        }
+    }
+
+    let modeKode = false;
+    function toggleEditorMode() {
+        modeKode = !modeKode;
+        const toolbar = document.getElementById('editorToolbar');
+        const label = document.getElementById('labelMode');
+        if (modeKode) {
+            editorVisual.classList.add('hidden');
+            inputIsi.classList.remove('hidden');
+            toolbar.classList.add('opacity-40', 'pointer-events-none');
+            label.textContent = 'Mode Visual';
+            targetAktif = inputIsi;
+        } else {
+            editorVisual.innerHTML = inputIsi.value;
+            editorVisual.classList.remove('hidden');
+            inputIsi.classList.add('hidden');
+            toolbar.classList.remove('opacity-40', 'pointer-events-none');
+            label.textContent = 'Lihat Kode';
+            targetAktif = editorVisual;
+        }
+    }
+
+    // Toggle pilihan data mahasiswa
+    const checkTabelMhs = document.getElementById('checkTabelMhs');
+    if (checkTabelMhs) {
+        checkTabelMhs.addEventListener('change', function () {
+            const box = document.getElementById('pilihanFieldMhs');
+            if (box) box.classList.toggle('hidden', !this.checked);
+            perbaruiPratinjauDebounce();
+        });
+    }
+
+    // Dynamic Multi Penandatangan
+    function perbaruiTombolHapusSigner() {
+        const cards = document.querySelectorAll('#penandatanganContainer .penandatangan-card');
+        cards.forEach(function (c, i) {
+            c.querySelector('.penandatangan-nomor').textContent = i + 1;
+            const btn = c.querySelector('.btn-hapus-signer');
+            if (btn) btn.classList.toggle('hidden', cards.length <= 1);
+        });
+    }
+
+    function tambahPenandatangan() {
+        const tpl = document.getElementById('penandatanganRowTemplate');
+        const container = document.getElementById('penandatanganContainer');
+        const clone = tpl.content.firstElementChild.cloneNode(true);
+        container.appendChild(clone);
+        perbaruiTombolHapusSigner();
+        perbaruiPratinjau();
+    }
+
+    function hapusPenandatangan(btn) {
+        const container = document.getElementById('penandatanganContainer');
+        const cards = container.querySelectorAll('.penandatangan-card');
+        if (cards.length <= 1) {
+            alert('Minimal harus ada 1 penandatangan.');
+            return;
+        }
+        btn.closest('.penandatangan-card').remove();
+        perbaruiTombolHapusSigner();
+        perbaruiPratinjau();
+    }
+
+    function unggahTTDSigner(idx, btn) {
+        const input = btn.previousElementSibling;
+        if (!input || !input.files || !input.files[0]) {
+            alert('Pilih file gambar tanda tangan terlebih dahulu.');
+            return;
+        }
+        const form = document.getElementById('ttdUploadForm');
+        document.getElementById('ttdUploadIdx').value = idx;
+        const targetInput = document.getElementById('ttdUploadFile');
+        const dt = new DataTransfer();
+        dt.items.add(input.files[0]);
+        targetInput.files = dt.files;
+        form.submit();
+    }
+
+    function hapusTTDSigner(idx) {
+        if (!confirm('Hapus gambar tanda tangan penandatangan ini?')) return;
+        const form = document.getElementById('ttdHapusForm');
+        document.getElementById('ttdHapusIdx').value = idx;
+        form.submit();
+    }
+
+    // Custom Fields
     function tambahField() {
         const template = document.getElementById('fieldRowTemplate');
         const clone = template.content.firstElementChild.cloneNode(true);
@@ -356,33 +610,47 @@
         panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // Simpan textarea terakhir yang aktif, lalu sisipkan token placeholder.
-    let targetAktif = null;
+    // Simpan target terakhir yang aktif, lalu sisipkan token placeholder.
+    let targetAktif = editorVisual || document.getElementById('inputIsi');
     document.querySelectorAll('[data-placeholder-target]').forEach(function (el) {
         el.addEventListener('focus', function () { targetAktif = el; });
     });
     document.querySelectorAll('#placeholderChips [data-token]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const token = btn.getAttribute('data-token');
-            if (!targetAktif) {
-                targetAktif = document.getElementById('inputIsi');
+            if (targetAktif === editorVisual && !modeKode) {
+                editorVisual.focus();
+                document.execCommand('insertText', false, token);
+                inputIsi.value = editorVisual.innerHTML;
+                perbaruiPratinjau();
+            } else {
+                if (!targetAktif) targetAktif = inputIsi;
+                const mulai = targetAktif.selectionStart || 0;
+                const akhir = targetAktif.selectionEnd || 0;
+                const nilai = targetAktif.value || '';
+                targetAktif.value = nilai.slice(0, mulai) + token + nilai.slice(akhir);
+                targetAktif.focus();
+                targetAktif.selectionStart = targetAktif.selectionEnd = mulai + token.length;
+                if (targetAktif === inputIsi && editorVisual) {
+                    editorVisual.innerHTML = inputIsi.value;
+                }
+                perbaruiPratinjau();
             }
-            const mulai = targetAktif.selectionStart || 0;
-            const akhir = targetAktif.selectionEnd || 0;
-            const nilai = targetAktif.value;
-            targetAktif.value = nilai.slice(0, mulai) + token + nilai.slice(akhir);
-            targetAktif.focus();
-            targetAktif.selectionStart = targetAktif.selectionEnd = mulai + token.length;
-            perbaruiPratinjau();
         });
     });
 
-    // Pratinjau PDF asli: kirim isi form ke server, render hasil PDF di iframe.
+    // Pratinjau PDF asli
     let blobUrlAktif = null;
     let timerPratinjau = null;
 
     function perbaruiPratinjau() {
-        const formData = new FormData(document.getElementById('templateForm'));
+        const formEl = document.getElementById('templateForm');
+        if (!formEl) return;
+        // Pastikan inputIsi tersinkronkan sebelum FormData
+        if (editorVisual && inputIsi && !modeKode) {
+            inputIsi.value = editorVisual.innerHTML;
+        }
+        const formData = new FormData(formEl);
         fetch('/admin/surat/template/preview', { method: 'POST', body: formData })
             .then(function (resp) {
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -407,11 +675,9 @@
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
     }
 
-    // Semua input pada form memicu pratinjau ulang (debounce)
     document.getElementById('templateForm').addEventListener('input', perbaruiPratinjauDebounce);
     document.getElementById('templateForm').addEventListener('change', perbaruiPratinjauDebounce);
 
-    // Pratinjau pertama saat halaman dibuka
     document.addEventListener('DOMContentLoaded', perbaruiPratinjau);
     if (document.readyState !== 'loading') perbaruiPratinjau();
 </script>

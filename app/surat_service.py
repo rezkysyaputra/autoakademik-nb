@@ -12,12 +12,14 @@ from datetime import date, datetime
 from typing import Any, Mapping, Optional
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
+from html.parser import HTMLParser
+
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
-    HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    Flowable, HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 
 from app import branding
@@ -229,12 +231,12 @@ def _gaya_dokumen():
         "nomor": ParagraphStyle(
             "Nomor", parent=dasar["Normal"], fontName="Times-Roman",
             fontSize=11.5, alignment=TA_CENTER, textColor=WARNA_HITAM,
-            spaceAfter=14, leading=14,
+            spaceAfter=8, leading=14,
         ),
         "isi": ParagraphStyle(
             "Isi", parent=dasar["Normal"], fontName="Times-Roman",
             fontSize=11.5, alignment=TA_JUSTIFY, textColor=WARNA_HITAM,
-            leading=16, spaceAfter=10,
+            leading=16, spaceAfter=8,
         ),
         "label": ParagraphStyle(
             "LabelTbl", parent=dasar["Normal"], fontName="Times-Bold",
@@ -262,6 +264,320 @@ def _gambar_dengan_lebar(path: str, lebar: float = 64, tinggi_maks: float = 64):
     except Exception as e:
         print(f"[Branding] Gagal memuat gambar {path}: {e}")
         return None
+
+
+
+# ---------- Field identitas tabel surat (key → label & konteks) ----------
+
+FIELD_IDENTITAS = {
+    "nama": ("Nama Lengkap", "nama"),
+    "nim": ("NIM", "nim"),
+    "ttl": ("Tempat, Tgl Lahir", "tempat_tanggal_lahir"),
+    "prodi": ("Program Studi", "prodi"),
+    "fakultas": ("Fakultas", "fakultas"),
+    "semester": ("Semester", "semester"),
+    "alamat": ("Alamat Domisili", "alamat"),
+    "email": ("Email", "email"),
+    "no_hp": ("No. WhatsApp", "no_hp"),
+}
+
+FIELD_IDENTITAS_DEFAULT = ["nama", "nim", "ttl", "prodi", "fakultas", "semester", "alamat"]
+
+
+def field_tabel_terpilih(template) -> list[tuple[str, str, str]]:
+    """Daftar (key, label, konteks_key) field identitas yang ditampilkan
+    di tabel surat — dari kolom tabel_mahasiswa_field (fallback default lama)."""
+    dipilih = _ambil(template, "tabel_mahasiswa_field", None)
+    if not dipilih:
+        dipilih = FIELD_IDENTITAS_DEFAULT
+    hasil = []
+    for k in dipilih:
+        info = FIELD_IDENTITAS.get(str(k))
+        if info:
+            hasil.append((str(k), info[0], info[1]))
+    return hasil
+
+
+def render_placeholder_html(teks: Optional[str], konteks: Mapping[str, Any]) -> str:
+    """Ganti {{key}} pada RICH TEXT (HTML) tanpa meng-escape tag editor.
+
+    Nilai placeholder tetap di-escape sehingga data mahasiswa tidak bisa
+    menyuntik markup ke PDF."""
+    if not teks:
+        return ""
+
+    def _ganti(match: re.Match) -> str:
+        nilai = konteks.get(match.group(1), "")
+        return escape_teks(nilai).replace("\n", "<br/>")
+
+    return PLACEHOLDER_RE.sub(_ganti, teks)
+
+
+# ---------- Parser HTML sederhana (TinyMCE → flowable ReportLab) ----------
+
+_RE_TAG_RICH = re.compile(
+    r"<\s*(/?)\s*(p|div|br|b|strong|i|em|u|s|strike|del|sub|sup|ul|ol|li|h[1-6])\b",
+    re.IGNORECASE,
+)
+
+
+def _apakah_rich_text(teks: str) -> bool:
+    """True kalau teks mengandung tag editor rich (bukan teks polos lama)."""
+    return bool(teks and _RE_TAG_RICH.search(teks))
+
+
+class _ParserIsi(HTMLParser):
+    """Ubah HTML editor menjadi segmen paragraf: (html_inline, align, bullet, level).
+
+    Hanya tag aman yang diterima; tag lain diabaikan tapi teksnya tetap masuk."""
+    INLINE = {
+        "b": "b", "strong": "b", "i": "i", "em": "i", "u": "u",
+        "s": "strike", "strike": "strike", "del": "strike",
+        "sub": "sub", "sup": "super",
+    }
+    BLOK = {"p", "div", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.segmen: list[dict] = []
+        self._buf: list[str] = []
+        self._align = None
+        self._bold = False
+        self._list_stack: list[str] = []
+        self._ol_no: list[int] = []
+
+    def _align_style(self, attrs) -> None:
+        for k, v in attrs:
+            if k and k.lower() == "style" and v:
+                v = v.lower().replace(" ", "")
+                for a in ("center", "right", "justify", "left"):
+                    if f"text-align:{a}" in v:
+                        self._align = a if a != "left" else None
+                        return
+
+    def _flush(self):
+        teks = "".join(self._buf).strip()
+        if teks:
+            if self._bold:
+                teks = f"<b>{teks}</b>"
+            bullet = None
+            level = 0
+            if self._list_stack:
+                level = len(self._list_stack) - 1
+                if self._list_stack[-1] == "ol" and self._ol_no:
+                    bullet = f"{self._ol_no[-1]}."
+                else:
+                    bullet = "\u2022"
+            self.segmen.append({"teks": teks, "align": self._align, "bullet": bullet, "level": level})
+        self._buf = []
+        self._align = None
+        self._bold = False
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t == "br":
+            self._buf.append("<br/>")
+        elif t in self.INLINE:
+            self._buf.append(f"<{self.INLINE[t]}>")
+        elif t in ("ul", "ol"):
+            self._flush()
+            self._list_stack.append(t)
+            self._ol_no.append(0)
+        elif t == "li":
+            self._flush()
+            if self._list_stack and self._list_stack[-1] == "ol" and self._ol_no:
+                self._ol_no[-1] += 1
+        elif t in self.BLOK:
+            self._flush()
+            self._align_style(attrs)
+            if t.startswith("h"):
+                self._bold = True
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t in self.INLINE:
+            self._buf.append(f"</{self.INLINE[t]}>")
+        elif t in ("ul", "ol"):
+            self._flush()
+            if self._list_stack:
+                self._list_stack.pop()
+            if self._ol_no:
+                self._ol_no.pop()
+        elif t in self.BLOK:
+            self._flush()
+
+    def handle_data(self, data):
+        if data:
+            self._buf.append(escape_teks(data))
+
+    def selesai(self):
+        self.close()
+        self._flush()
+
+
+_ALIGN_MAP = {"center": TA_CENTER, "right": TA_RIGHT, "justify": TA_JUSTIFY}
+
+
+def _html_ke_flowables(html: str, gaya: dict) -> list:
+    """Konversi HTML editor menjadi daftar flowable ReportLab."""
+    parser = _ParserIsi()
+    parser.feed(html)
+    parser.selesai()
+
+    hasil = []
+    for seg in parser.segmen:
+        if seg["bullet"]:
+            level = seg["level"]
+            gaya_seg = ParagraphStyle(
+                f"li{level}",
+                parent=gaya["isi"],
+                leftIndent=18 * (level + 1) + 14,
+                bulletIndent=18 * (level + 1),
+            )
+            hasil.append(Paragraph(seg["teks"], gaya_seg, bulletText=seg["bullet"]))
+        else:
+            align = _ALIGN_MAP.get(seg["align"])
+            if align is not None:
+                gaya_seg = ParagraphStyle(f"p{seg['align']}", parent=gaya["isi"], alignment=align)
+                hasil.append(Paragraph(seg["teks"], gaya_seg))
+            else:
+                hasil.append(Paragraph(seg["teks"], gaya["isi"]))
+    return hasil
+
+
+def render_bagian_surat(teks: Optional[str], konteks: Mapping[str, Any], gaya: dict) -> list:
+    """Render satu bagian surat (pembuka/isi/penutup) jadi flowables.
+
+    Rich text dari editor diparse sebagai HTML; teks polos lama tetap lewat
+    jalur escape + newline→<br/> agar template lama tidak berubah tampilan."""
+    if not teks:
+        return []
+    if _apakah_rich_text(teks):
+        html = render_placeholder_html(teks, konteks)
+        return _html_ke_flowables(html, gaya)
+    polos = render_placeholder(teks, konteks)
+    return [Paragraph(polos, gaya["isi"])] if polos else []
+
+
+# ---------- Blok tanda tangan (dukungan multi penandatangan) ----------
+
+def _daftar_penandatangan(template, konteks) -> list[dict]:
+    """List penandatangan: kolom penandatangan_list (baru) → fallback kolom lama."""
+    daftar = [d for d in (_ambil(template, "penandatangan_list", None) or []) if isinstance(d, dict) and d.get("nama")]
+    if daftar:
+        return daftar
+    legacy = {
+        "nama": konteks.get("penandatangan_nama", ""),
+        "nip": konteks.get("penandatangan_nip", ""),
+        "pangkat_gol": konteks.get("penandatangan_pangkat_gol", ""),
+        "jabatan": konteks.get("penandatangan_jabatan", ""),
+        "atas_nama": konteks.get("penandatangan_atas_nama", ""),
+        "ttd_path": _ambil(template, "tanda_tangan_path", None),
+    }
+    return [legacy] if legacy["nama"] else []
+
+
+class TtdOverlay(Flowable):
+    """Flowable yang menumpuk (overlay) gambar tanda tangan di atas nama
+    pejabat tanpa memakan ruang vertikal berlebih (hemat ~35-40pt).
+    Memastikan dokumen surat resmi muat dalam 1 halaman."""
+
+    def __init__(
+        self,
+        ttd_path: Optional[str],
+        nama_par: Paragraph,
+        nip_par: Optional[Paragraph] = None,
+        lebar_ttd: float = 110,
+        tinggi_ttd: float = 46,
+    ):
+        super().__init__()
+        self.ttd_path = ttd_path
+        self.nama_par = nama_par
+        self.nip_par = nip_par
+        self.lebar_ttd = lebar_ttd
+        self.tinggi_ttd = tinggi_ttd
+
+    def wrap(self, availWidth, availHeight):
+        self.availWidth = availWidth
+        _, self.nama_h = self.nama_par.wrap(availWidth, availHeight)
+        self.nip_h = self.nip_par.wrap(availWidth, availHeight)[1] if self.nip_par else 0
+        has_ttd = bool(self.ttd_path and os.path.exists(self.ttd_path))
+        # ponytail: overlay memangkas gap vertikal 55pt menjadi ~18pt, cukup untuk tumpukan visual.
+        self.gap_atas = (self.tinggi_ttd * 0.42) if has_ttd else 24
+        self.total_h = self.gap_atas + self.nama_h + self.nip_h + 2
+        return availWidth, self.total_h
+
+    def draw(self):
+        canv = self.canv
+        if self.nip_par:
+            self.nip_par.drawOn(canv, 0, 0)
+        self.nama_par.drawOn(canv, 0, self.nip_h)
+
+        if self.ttd_path and os.path.exists(self.ttd_path):
+            canv.saveState()
+            w = min(self.lebar_ttd, self.availWidth * 0.85)
+            h = self.tinggi_ttd
+            x = (self.availWidth - w) / 2
+            # Posisi Y: menumpuk sedikit di atas nama pejabat (overlay tanda tangan)
+            y = self.nip_h + max(0, self.nama_h * 0.15)
+            try:
+                canv.drawImage(self.ttd_path, x, y, width=w, height=h, mask="auto", preserveAspectRatio=True)
+            except Exception:
+                pass
+            canv.restoreState()
+
+
+def _kolom_penandatangan(data: dict, gaya: dict) -> list:
+    """Isi satu kolom tanda tangan: atas nama, jabatan, nama + NIP + overlay ttd."""
+    flows = []
+    if data.get("atas_nama"):
+        flows.append(Paragraph(escape_teks(data["atas_nama"]), gaya["ttd"]))
+    if data.get("jabatan"):
+        flows.append(Paragraph(escape_teks(data["jabatan"]), gaya["ttd"]))
+    path_ttd = data.get("ttd_path") or data.get("scan_ttd_path")
+    nama_par = Paragraph(f"<b>{escape_teks(data.get('nama', ''))}</b>", gaya["ttd"])
+    nip_par = Paragraph(f"NIP. {escape_teks(data['nip'])}", gaya["ttd"]) if data.get("nip") else None
+    flows.append(TtdOverlay(path_ttd, nama_par, nip_par))
+    return flows
+
+
+def _blok_penandatangan(template, konteks, gaya: dict, baris_tanggal: str):
+    """Bangun blok tanda tangan: satu penandatangan tetap di kanan seperti
+    biasa; lebih dari satu ditata berdampingan (kolom sama lebar)."""
+    daftar = _daftar_penandatangan(template, konteks)
+    if not daftar:
+        return None
+
+    if len(daftar) == 1:
+        isi = []
+        if baris_tanggal:
+            isi.append(Paragraph(escape_teks(baris_tanggal), gaya["ttd"]))
+            isi.append(Spacer(1, 2))
+        isi.extend(_kolom_penandatangan(daftar[0], gaya))
+        tabel = Table([["", isi]], colWidths=[250, 245])
+        tabel.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        return tabel
+
+    lebar = 495 / len(daftar)
+    baris_atas = [""] * len(daftar)
+    if baris_tanggal:
+        baris_atas[-1] = Paragraph(escape_teks(baris_tanggal), gaya["ttd"])
+    baris_ttd = [_kolom_penandatangan(d, gaya) for d in daftar]
+    tabel = Table(
+        [baris_atas, baris_ttd],
+        colWidths=[lebar] * len(daftar),
+    )
+    tabel.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, 0), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 4),
+        ("BOTTOMPADDING", (0, 1), (-1, 1), 0),
+    ]))
+    return tabel
 
 
 def _kop_dengan_logo(path_logo: str, paragraf_kop: list) -> Table:
@@ -304,7 +620,7 @@ def generate_custom_pdf(
     dokumen = SimpleDocTemplate(
         path_file,
         pagesize=A4,
-        rightMargin=50, leftMargin=50, topMargin=40, bottomMargin=40,
+        rightMargin=45, leftMargin=45, topMargin=35, bottomMargin=35,
     )
 
     cerita = []
@@ -329,10 +645,10 @@ def generate_custom_pdf(
     else:
         cerita.extend(paragraf_kop)
     if kop_baris:
-        cerita.append(Spacer(1, 6))
-        cerita.append(HRFlowable(width="100%", thickness=2.4, color=WARNA_HITAM, spaceAfter=0))
-        cerita.append(Spacer(1, 1.5))
-        cerita.append(HRFlowable(width="100%", thickness=0.7, color=WARNA_HITAM, spaceAfter=14))
+        cerita.append(Spacer(1, 4))
+        cerita.append(HRFlowable(width="100%", thickness=2.2, color=WARNA_HITAM, spaceAfter=0))
+        cerita.append(Spacer(1, 1.2))
+        cerita.append(HRFlowable(width="100%", thickness=0.6, color=WARNA_HITAM, spaceAfter=8))
 
     # 2. JUDUL & NOMOR
     judul = escape_teks(_ambil(template, "judul", "") or "")
@@ -340,85 +656,54 @@ def generate_custom_pdf(
     if nomor_surat:
         cerita.append(Paragraph(f"Nomor: {escape_teks(nomor_surat)}", gaya["nomor"]))
     else:
-        cerita.append(Spacer(1, 12))
+        cerita.append(Spacer(1, 8))
 
-    # 3. PEMBUKA
-    pembuka = render_placeholder(_ambil(template, "pembuka", ""), konteks)
-    if pembuka:
-        cerita.append(Paragraph(pembuka, gaya["isi"]))
-        cerita.append(Spacer(1, 4))
+    # 3. PEMBUKA (rich text bila dari editor)
+    flows_pembuka = render_bagian_surat(_ambil(template, "pembuka", ""), konteks, gaya)
+    cerita.extend(flows_pembuka)
+    if flows_pembuka:
+        cerita.append(Spacer(1, 3))
 
-    # 4. TABEL IDENTITAS MAHASISWA
+    # 4. TABEL IDENTITAS — hanya field yang dipilih admin
     if _ambil(template, "tampilkan_tabel_mahasiswa", True):
-        baris_identitas = [
-            [Paragraph("Nama Lengkap", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(f"<b>{escape_teks(konteks.get('nama'))}</b>", gaya["nilai"])],
-            [Paragraph("NIM", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(escape_teks(konteks.get("nim")), gaya["nilai"])],
-            [Paragraph("Tempat, Tgl Lahir", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(escape_teks(konteks.get("tempat_tanggal_lahir")), gaya["nilai"])],
-            [Paragraph("Program Studi", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(escape_teks(konteks.get("prodi")), gaya["nilai"])],
-            [Paragraph("Fakultas", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(escape_teks(konteks.get("fakultas")), gaya["nilai"])],
-            [Paragraph("Semester", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(f"Semester {escape_teks(konteks.get('semester'))}", gaya["nilai"])],
-            [Paragraph("Alamat Domisili", gaya["label"]), Paragraph(":", gaya["label"]),
-             Paragraph(escape_teks(konteks.get("alamat")), gaya["nilai"])],
-        ]
-        tabel_identitas = Table(baris_identitas, colWidths=[130, 15, 330])
-        tabel_identitas.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ]))
-        cerita.append(tabel_identitas)
-        cerita.append(Spacer(1, 10))
+        baris_identitas = []
+        for _key, label, konteks_key in field_tabel_terpilih(template):
+            nilai = escape_teks(konteks.get(konteks_key) or "")
+            if konteks_key == "semester":
+                nilai = f"Semester {nilai}"
+            if konteks_key == "nama":
+                nilai = f"<b>{nilai}</b>"
+            baris_identitas.append([
+                Paragraph(label, gaya["label"]),
+                Paragraph(":", gaya["label"]),
+                Paragraph(nilai, gaya["nilai"]),
+            ])
+        if baris_identitas:
+            tabel_identitas = Table(baris_identitas, colWidths=[130, 15, 360])
+            tabel_identitas.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            cerita.append(tabel_identitas)
+            cerita.append(Spacer(1, 6))
 
-    # 5. ISI BEBAS
-    isi = render_placeholder(_ambil(template, "isi_template", ""), konteks)
-    if isi:
-        cerita.append(Paragraph(isi, gaya["isi"]))
+    # 5. ISI BEBAS (rich text bila dari editor)
+    cerita.extend(render_bagian_surat(_ambil(template, "isi_template", ""), konteks, gaya))
 
-    # 6. PENUTUP
-    penutup = render_placeholder(_ambil(template, "penutup", ""), konteks)
-    if penutup:
-        cerita.append(Paragraph(penutup, gaya["isi"]))
+    # 6. PENUTUP (rich text bila dari editor)
+    cerita.extend(render_bagian_surat(_ambil(template, "penutup", ""), konteks, gaya))
 
-    cerita.append(Spacer(1, 20))
+    cerita.append(Spacer(1, 10))
 
-    # 7. TANDA TANGAN
+    # 7. TANDA TANGAN (satu atau beberapa penandatangan berdampingan)
     tempat_surat = konteks.get("tempat_surat") or ""
     tanggal_teks = konteks.get("tanggal_surat") or ""
     baris_tanggal = ", ".join(bagian for bagian in (tempat_surat, tanggal_teks) if bagian)
 
-    kolom_ttd = []
-    if baris_tanggal:
-        kolom_ttd.append(Paragraph(escape_teks(baris_tanggal), gaya["ttd"]))
-    if konteks.get("penandatangan_atas_nama"):
-        kolom_ttd.append(Paragraph(escape_teks(konteks["penandatangan_atas_nama"]), gaya["ttd"]))
-    if konteks.get("penandatangan_jabatan"):
-        kolom_ttd.append(Paragraph(escape_teks(konteks["penandatangan_jabatan"]), gaya["ttd"]))
-
-    # Gambar tanda tangan (upload admin) menggantikan ruang kosong tanda tangan
-    path_ttd = _ambil(template, "tanda_tangan_path", None)
-    if path_ttd and os.path.exists(path_ttd):
-        gambar_ttd = _gambar_dengan_lebar(path_ttd, lebar=110, tinggi_maks=55)
-        if gambar_ttd:
-            kolom_ttd.append(gambar_ttd)
-            kolom_ttd.append(Spacer(1, 4))
-    else:
-        kolom_ttd.append(Spacer(1, 35))
-
-    if konteks.get("penandatangan_nama"):
-        kolom_ttd.append(Paragraph(f"<b>{escape_teks(konteks['penandatangan_nama'])}</b>", gaya["ttd"]))
-    if konteks.get("penandatangan_nip"):
-        kolom_ttd.append(Paragraph(f"NIP. {escape_teks(konteks['penandatangan_nip'])}", gaya["ttd"]))
-
-    tabel_ttd = [[ "", flow ] for flow in kolom_ttd]
-    tabel_ttd_layout = Table(tabel_ttd, colWidths=[250, 225])
-    tabel_ttd_layout.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    cerita.append(tabel_ttd_layout)
+    blok_ttd = _blok_penandatangan(template, konteks, gaya, baris_tanggal)
+    if blok_ttd is not None:
+        cerita.append(blok_ttd)
 
     dokumen.build(cerita)
     return nama_file, path_file

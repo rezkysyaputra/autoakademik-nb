@@ -83,6 +83,8 @@ CREATE TABLE IF NOT EXISTS surat_template (
     penandatangan_jabatan VARCHAR(150),
     penandatangan_atas_nama VARCHAR(100),
     tanda_tangan_path VARCHAR(255),
+    penandatangan_list JSON,
+    tabel_mahasiswa_field JSON,
     tampilkan_tabel_mahasiswa BOOLEAN DEFAULT TRUE,
     custom_fields JSON,
     aktif BOOLEAN NOT NULL DEFAULT TRUE,
