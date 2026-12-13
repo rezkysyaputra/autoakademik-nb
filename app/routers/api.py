@@ -31,15 +31,6 @@ router = APIRouter(prefix="/api/v1", tags=["API AutoAkademik"])
 DEFAULT_BOT_JID = "6285177450629@c.us"
 SESSION_TTL_HOURS = 24
 
-# Rule-based keywords: model Naive Bayes sering keliru pada kalimat panjang
-# yang memuat dua jenis kata sekaligus
-KONFIRMASI_KEYWORDS = ["benar", "iya", "ya", "sesuai", "betul", "bener", "ok", "oke", "sudah benar", "udah benar"]
-KOREKSI_KEYWORDS = [
-    "salah", "ganti", "ubah", "perbaiki", "perbaikan", "perbaik",
-    "koreksi", "beda", "keliru", "tidak benar", "belum benar",
-    "judul", "skripsi", "revisi", "edit", "update"
-]
-
 
 # ---------- Helper: Format & lookup ----------
 
@@ -192,21 +183,11 @@ def _kirim_menu_pilihan(jid_tujuan: str, pesan_pembuka: str, db: Optional[Sessio
     return _kirim_teks_wa(jid_tujuan, f"{pesan_pembuka}\n\n{menu}", db=db)
 
 
-KATA_PENGISI = {
-    "surat", "minta", "mau", "min", "halo", "hai", "tolong", "dong", "kak",
-    "buat", "bisa", "mohon", "yang", "untuk", "dengan", "saya", "aku", "nih",
-    "ya", "pilih", "kode", "nomor", "no",
-}
-
-
 def _pilih_template_dari_teks(db: Session, teks: str):
     """Cocokkan pesan WhatsApp dengan satu master template bot.
 
-    Urutan: nomor posisi menu ("2" → entri ke-2 daftar) → skoring kata
-    bermakna ("surat aktif kuliah" vs "Surat Keterangan Aktif Kuliah" =
-    2 kata sama). Return None kalau tidak ada yang cocok."""
-    import re
-
+    Urutan: nomor posisi menu ("2" → entri ke-2 daftar) → kode template →
+    skoring kata bermakna hasil pra-proses model. Return None kalau tidak cocok."""
     daftar = _daftar_template_bot(db)
     if not daftar:
         return None
@@ -227,15 +208,15 @@ def _pilih_template_dari_teks(db: Session, teks: str):
         if template.kode and template.kode.lower() in t:
             return template
 
-    # 3) Skoring kemiripan kata bermakna (abaikan kata pengisi)
-    kata_teks = set(re.findall(r"[a-z]+", t)) - KATA_PENGISI
+    # 3) Skoring kemiripan kata memakai normalisasi kamus dari ml_service
+    kata_teks = set(ml_service.pra_proses(t).split()) - {"surat", "keterangan"}
     terbaik, skor_terbaik = None, 0
     for template in daftar:
-        kata_nama = set(re.findall(r"[a-z]+", f"{template.nama} {template.judul}".lower()))
+        kata_nama = set(ml_service.pra_proses(f"{template.nama} {template.judul}").split()) - {"surat", "keterangan"}
         skor = len(kata_teks & kata_nama)
         if skor > skor_terbaik:
             terbaik, skor_terbaik = template, skor
-    return terbaik if skor_terbaik >= 2 else None
+    return terbaik if skor_terbaik >= 1 else None
 
 
 def _template_dari_referensi(db: Session, referensi: str):
@@ -360,14 +341,8 @@ def prediksi_intent_model_2(
     body: Optional[PredictRequest] = None,
     text: Optional[str] = None,
 ):
-    """Prediksi intent validasi data: 'konfirmasi' / 'koreksi_data'.
-    Pakai keyword rule-based dulu untuk kalimat panjang — model sering keliru."""
+    """Prediksi intent validasi data: 'konfirmasi' / 'koreksi_data' / 'tidak_jelas'."""
     teks = text or (body.text if body else None) or request.query_params.get("text", "")
-    t = teks.lower()
-    if _ekstrak_revisi_judul(teks) or any(k in t for k in KOREKSI_KEYWORDS):
-        return PredictResponse(intent="koreksi_data")
-    if any(k in t for k in KONFIRMASI_KEYWORDS):
-        return PredictResponse(intent="konfirmasi")
     return PredictResponse(intent=ml_service.prediksi_validasi_data(teks))
 
 
@@ -388,10 +363,13 @@ def ambil_state_sesi(
     jid = format_jid(raw_wa_id)
 
     sesi = db.query(SessionChat).filter(SessionChat.wa_id == jid).first()
-    kata_sapaan = ["halo", "selamat", "permisi", "pagi", "siang", "sore", "malam", "ping", "salam", "assalam", "minta", "surat"]
     kata_reset = ["batal", "reset", "ulang", "cancel", "menu", "mulai ulang"]
-    sapaan_terdeteksi = any(k in raw_text for k in kata_sapaan)
     reset_terdeteksi = any(k in raw_text for k in kata_reset)
+    intent_ulang = (
+        sesi
+        and sesi.state in ["Koreksi Data", "Selesai"]
+        and ml_service.prediksi_intent_utama(raw_text) in ("sapaan", "pengajuan_surat")
+    )
 
     # ponytail: TTL 24 jam berbasis updated_at; upgrade ke Redis jika skala multi-instansi bertambah.
     kadaluarsa = False
@@ -405,7 +383,7 @@ def ambil_state_sesi(
         db.add(sesi)
         db.commit()
         db.refresh(sesi)
-    elif kadaluarsa or reset_terdeteksi or (sapaan_terdeteksi and sesi.state in ["Koreksi Data", "Selesai"]):
+    elif kadaluarsa or reset_terdeteksi or intent_ulang:
         sesi.state = "Awal"
         sesi.field_update = None
         db.commit()
@@ -475,7 +453,7 @@ def kirim_sapaan(
             return {"status": hasil["status"], "wa_id": jid, "state": "Selesai", "template": template_pilihan.kode}
 
         judul_baru = _ekstrak_revisi_judul(raw_text)
-        if judul_baru or any(k in raw_text.lower() for k in KOREKSI_KEYWORDS):
+        if judul_baru or ml_service.prediksi_validasi_data(raw_text) == "koreksi_data":
             isi_catatan = f"[Judul Penelitian] {judul_baru}" if judul_baru else raw_text
             db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=isi_catatan, status=PerbaikanStatus.pending))
             if sesi:
@@ -494,8 +472,8 @@ def kirim_sapaan(
         return {"status": 200, "wa_id": jid, "state": "Pilih Surat", "template": None}
 
     # --- Cabang 2: sesi selesai, balasan basa-basi tanpa pengajuan baru ---
-    sapaan_murni = any(k in raw_text.lower() for k in ["halo", "hallo", "selamat", "pagi", "siang", "sore", "malam", "assalam", "permisi"])
-    if sesi and sesi.state == "Selesai" and not _pilih_template_dari_teks(db, raw_text) and not sapaan_murni:
+    intent_awal = ml_service.prediksi_intent_utama(raw_text) if (sesi and sesi.state == "Selesai") else "unknown"
+    if sesi and sesi.state == "Selesai" and not _pilih_template_dari_teks(db, raw_text) and intent_awal not in ("sapaan", "pengajuan_surat"):
         _kirim_teks_wa(
             jid,
             "Terima kasih telah menggunakan layanan AutoAkademik. "
