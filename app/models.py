@@ -65,7 +65,6 @@ class Mahasiswa(Base):
     no_hp = Column(String(20), nullable=False)
     status_mahasiswa = Column(Boolean, default=True)
     wa_id = Column(String(50), unique=True, nullable=True)  # JID untuk chatbot (bisa @c.us atau @lid)
-    judul_penelitian = Column(Text, nullable=True)  # Opsional: judul skripsi / riset / tugas akhir
 
     program_studi = relationship("ProgramStudi", back_populates="mahasiswa_list")
 

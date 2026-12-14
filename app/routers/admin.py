@@ -5,14 +5,12 @@ kelola akun, surat langsung, dan surat custom (master template + riwayat).
 import csv
 import io
 import os
-import re
-from types import SimpleNamespace
 from datetime import date, datetime, timedelta
-from typing import List, Optional
+from typing import Optional
 from urllib.parse import quote_plus
 
-from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, status
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi import APIRouter, Depends, Request, Form, status
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -27,13 +25,11 @@ from app.auth import require_admin, hash_password
 from app.routers.api import format_jid
 from app.surat_catalog import JENIS_SURAT
 from app.surat_history import terbitkan_surat_bawaan
-from app import branding
 from app.surat_service import (
     build_context,
     format_tanggal_indonesia,
     generate_custom_pdf,
     nomor_surat_otomatis,
-    parse_kop_baris,
     render_placeholder,
 )
 
@@ -42,260 +38,6 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 router = APIRouter(prefix="/admin", tags=["Panel Admin"])
-
-
-# ---------- Helper surat custom ----------
-
-def _parse_custom_fields(
-    keys: Optional[List[str]],
-    labels: Optional[List[str]],
-    types: Optional[List[str]],
-    wajib: Optional[List[str]],
-) -> tuple[list[dict], str]:
-    """Gabungkan input form dinamis → list custom field. Return (fields, pesan_error)."""
-    results: list[dict] = []
-    seen: set[str] = set()
-    for index, key_raw in enumerate(keys or []):
-        key = (key_raw or "").strip().lower()
-        label = (labels[index] if labels and index < len(labels) else "").strip()
-        tipe = (types[index] if types and index < len(types) else "text").strip() or "text"
-        if not key and not label:
-            continue  # baris kosong diabaikan
-        if not key or not label:
-            return results, "Key dan label custom field wajib diisi."
-        if not re.fullmatch(r"[a-z0-9_]+", key):
-            return results, f"Key '{key}' hanya boleh huruf kecil, angka, dan underscore."
-        if key in seen:
-            return results, f"Key '{key}' dipakai lebih dari sekali."
-        seen.add(key)
-        nilai_wajib = wajib[index] if wajib and index < len(wajib) else ""
-        results.append({
-            "key": key,
-            "label": label,
-            "tipe": tipe if tipe in ("text", "date", "textarea") else "text",
-            "wajib": str(nilai_wajib).strip().lower() in ("1", "true", "on", "yes"),
-        })
-    return results, ""
-
-
-def _penandatangan_dari_template(template: Optional[SuratTemplate]) -> list[dict]:
-    """List penandatangan untuk form editor: kolom baru, fallback kolom lama."""
-    if not template:
-        return []
-    daftar = [d for d in (template.penandatangan_list or []) if isinstance(d, dict)]
-    if daftar:
-        return daftar
-    if template.penandatangan_nama:
-        return [{
-            "nama": template.penandatangan_nama,
-            "nip": template.penandatangan_nip or "",
-            "pangkat_gol": template.penandatangan_pangkat_gol or "",
-            "jabatan": template.penandatangan_jabatan or "",
-            "atas_nama": template.penandatangan_atas_nama or "",
-            "ttd_path": template.tanda_tangan_path or "",
-        }]
-    return []
-
-
-def _nilai_template(template: Optional[SuratTemplate]) -> dict:
-    """Nilai form template (dari ORM atau default kosong)."""
-    default_fields = ["nama", "nim", "ttl", "prodi", "fakultas", "semester", "alamat"]
-    default_signer = [{"nama": "", "nip": "", "pangkat_gol": "", "jabatan": "", "atas_nama": "", "ttd_path": ""}]
-    if not template:
-        return {
-            "kode": "", "nama": "", "kategori": "", "judul": "",
-            "kop_baris": "", "format_nomor": "B/{seq}/{kode}/UN.AUTO/{tahun}",
-            "tempat_surat": "", "pembuka": "", "isi_template": "", "penutup": "",
-            "penandatangan_nama": "", "penandatangan_nip": "",
-            "penandatangan_pangkat_gol": "", "penandatangan_jabatan": "",
-            "penandatangan_atas_nama": "",
-            "tampilkan_tabel_mahasiswa": True,
-            "aktif": True,
-            "untuk_mahasiswa": False,
-            "bisa_via_bot": False,
-            "tanda_tangan_path": "",
-            "tabel_field": default_fields,
-            "penandatangan": default_signer,
-        }
-    kop = template.kop_baris or []
-    if isinstance(kop, str):
-        kop = parse_kop_baris(kop)
-    daftar_ttd = _penandatangan_dari_template(template)
-    return {
-        "kode": template.kode or "",
-        "nama": template.nama or "",
-        "kategori": template.kategori or "",
-        "judul": template.judul or "",
-        "kop_baris": "\n".join(kop),
-        "format_nomor": template.format_nomor or "",
-        "tempat_surat": template.tempat_surat or "",
-        "pembuka": template.pembuka or "",
-        "isi_template": template.isi_template or "",
-        "penutup": template.penutup or "",
-        "penandatangan_nama": template.penandatangan_nama or "",
-        "penandatangan_nip": template.penandatangan_nip or "",
-        "penandatangan_pangkat_gol": template.penandatangan_pangkat_gol or "",
-        "penandatangan_jabatan": template.penandatangan_jabatan or "",
-        "penandatangan_atas_nama": template.penandatangan_atas_nama or "",
-        "tampilkan_tabel_mahasiswa": bool(template.tampilkan_tabel_mahasiswa),
-        "aktif": bool(template.aktif),
-        "untuk_mahasiswa": bool(template.untuk_mahasiswa),
-        "bisa_via_bot": bool(template.bisa_via_bot),
-        "tanda_tangan_path": template.tanda_tangan_path or "",
-        "tabel_field": template.tabel_mahasiswa_field if template.tabel_mahasiswa_field is not None else default_fields,
-        "penandatangan": daftar_ttd or default_signer,
-    }
-
-
-def _daftar_template_editor(db: Session) -> list[SuratTemplate]:
-    """Template untuk kolom kiri editor 3-kolom, lengkap dengan jumlah pemakaian."""
-    templates_db = (
-        db.query(SuratTemplate)
-        .order_by(SuratTemplate.aktif.desc(), SuratTemplate.nama.asc())
-        .all()
-    )
-    pemakaian = dict(
-        db.query(SuratTerbit.template_id, func.count(SuratTerbit.id))
-        .filter(SuratTerbit.template_id.isnot(None))
-        .group_by(SuratTerbit.template_id)
-        .all()
-    )
-    for template in templates_db:
-        template.jumlah_dipakai = pemakaian.get(template.id, 0)
-    return templates_db
-
-
-@router.post("/surat/template/preview")
-async def pratinjau_template_pdf(request: Request, db: Session = Depends(get_db)):
-    """Pratinjau PDF asli dari isi form editor — pakai data contoh,
-    hasil identik dengan surat yang benar-benar diterbitkan."""
-    require_admin(request, db)
-    form = await request.form()
-    teks = lambda k: (form.get(k) or "").strip()
-
-    template_id = teks("template_id")
-
-    def _ambil_list(nama_field):
-        nilai = form.getlist(nama_field) if hasattr(form, "getlist") else []
-        return [v for v in nilai if v]
-
-    tabel_field = _ambil_list("tabel_field")
-    td_nama = _ambil_list("td_nama")
-    td_nip = _ambil_list("td_nip")
-    td_pangkat = _ambil_list("td_pangkat")
-    td_jabatan = _ambil_list("td_jabatan")
-    td_atas_nama = _ambil_list("td_atas_nama")
-    td_ttd_path = _ambil_list("td_ttd_path")
-    penandatangan = []
-    ttd_tersimpan = {}
-    if template_id.isdigit():
-        tersimpan = db.query(SuratTemplate).filter(SuratTemplate.id == int(template_id)).first()
-        if tersimpan:
-            ttd_tersimpan = {
-                i: d.get("ttd_path", "")
-                for i, d in enumerate(
-                    [d for d in (tersimpan.penandatangan_list or []) if isinstance(d, dict)]
-                )
-            }
-    for i, nama in enumerate(td_nama):
-        if not (nama or "").strip():
-            continue
-        ttd = (td_ttd_path[i] if i < len(td_ttd_path) else "") or ttd_tersimpan.get(i, "") or ""
-        penandatangan.append({
-            "nama": (nama or "").strip(),
-            "nip": (td_nip[i] if i < len(td_nip) else "").strip(),
-            "pangkat_gol": (td_pangkat[i] if i < len(td_pangkat) else "").strip(),
-            "jabatan": (td_jabatan[i] if i < len(td_jabatan) else "").strip(),
-            "atas_nama": (td_atas_nama[i] if i < len(td_atas_nama) else "").strip(),
-            "ttd_path": ttd,
-        })
-    if not penandatangan and teks("penandatangan_nama"):
-        penandatangan.append({
-            "nama": teks("penandatangan_nama"),
-            "nip": teks("penandatangan_nip"),
-            "pangkat_gol": teks("penandatangan_pangkat_gol"),
-            "jabatan": teks("penandatangan_jabatan"),
-            "atas_nama": teks("penandatangan_atas_nama"),
-            "ttd_path": "",
-        })
-
-    template_uji = SimpleNamespace(
-        kode=teks("kode") or "TEMPLATE",
-        judul=teks("judul") or "JUDUL SURAT",
-        kop_baris=parse_kop_baris(teks("kop_baris")),
-        format_nomor=teks("format_nomor"),
-        tempat_surat=teks("tempat_surat"),
-        pembuka=teks("pembuka"),
-        isi_template=teks("isi_template"),
-        penutup=teks("penutup"),
-        penandatangan_nama=teks("penandatangan_nama"),
-        penandatangan_nip=teks("penandatangan_nip"),
-        penandatangan_pangkat_gol=teks("penandatangan_pangkat_gol"),
-        penandatangan_jabatan=teks("penandatangan_jabatan"),
-        penandatangan_atas_nama=teks("penandatangan_atas_nama"),
-        tampilkan_tabel_mahasiswa=bool(form.get("tampilkan_tabel_mahasiswa")),
-        custom_fields=[],
-        tanda_tangan_path=penandatangan[0]["ttd_path"] if penandatangan else None,
-        tabel_mahasiswa_field=tabel_field or None,
-        penandatangan_list=penandatangan or None,
-    )
-
-    kode = template_uji.kode.upper()
-    format_nomor = template_uji.format_nomor or "B/{seq}/{kode}/UN.AUTO/{tahun}"
-    tanggal = date.today()
-    bulan_romawi = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][tanggal.month - 1]
-    nomor = (
-        str(format_nomor)
-        .replace("{seq}", "001")
-        .replace("{tahun}", str(tanggal.year))
-        .replace("{kode}", kode)
-        .replace("{bulan}", bulan_romawi)
-    )
-
-    contoh_mahasiswa = {
-        "nim": "F1A122025",
-        "nama": "Rizky Andryani",
-        "prodi": "Matematika",
-        "fakultas": "Fakultas Matematika dan Ilmu Pengetahuan Alam",
-        "semester": "7",
-        "tempat_lahir": "Kendari",
-        "tanggal_lahir": date(2003, 11, 27),
-        "alamat": "Jl. H.E.A Mokodompit No. 12, Kendari",
-        "email": "rizky.andryani@student.uho.ac.id",
-        "no_hp": "628510000000001",
-    }
-
-    from app.surat_service import generate_custom_pdf
-
-    nama_file, path_file = generate_custom_pdf(
-        template_uji, contoh_mahasiswa,
-        custom_fields={}, nomor_surat=nomor, tanggal_surat=tanggal,
-    )
-    return FileResponse(path_file, media_type="application/pdf", filename="pratinjau-surat.pdf")
-
-
-def _render_form_template(
-    request: Request,
-    admin: User,
-    values: dict,
-    fields: Optional[list[dict]] = None,
-    template_id: Optional[int] = None,
-    error: str = "",
-    db: Optional[Session] = None,
-):
-    fields = fields or []
-    return templates.TemplateResponse(
-        request=request,
-        name="admin/surat_template_form.html",
-        context={
-            "user": admin,
-            "values": values,
-            "fields": fields,
-            "template_id": template_id,
-            "error": error,
-            "template_list": _daftar_template_editor(db) if db else [],
-        },
-    )
 
 
 def _peta_mahasiswa(db: Session, wa_ids: list[str]) -> dict[str, Mahasiswa]:
@@ -714,7 +456,6 @@ def tambah_mahasiswa(
     email: Optional[str] = Form(None),
     no_hp: str = Form(...),
     wa_id: Optional[str] = Form(None),
-    judul_penelitian: Optional[str] = Form(None),
     password: Optional[str] = Form(None),
     next: Optional[str] = Form(None),
     db: Session = Depends(get_db),
@@ -742,7 +483,6 @@ def tambah_mahasiswa(
         no_hp=no_hp.strip(),
         status_mahasiswa=True,
         wa_id=jid_wa,
-        judul_penelitian=judul_penelitian.strip() if (judul_penelitian and judul_penelitian.strip()) else None,
     ))
 
     # Auto-buat akun portal Mahasiswa dengan password yang diset admin (default 'mahasiswa123')
@@ -783,7 +523,6 @@ def edit_mahasiswa(
     email: Optional[str] = Form(None),
     no_hp: str = Form(...),
     wa_id: Optional[str] = Form(None),
-    judul_penelitian: Optional[str] = Form(None),
     password: Optional[str] = Form(None),
     resolve_perbaikan: Optional[bool] = Form(False),
     next: Optional[str] = Form(None),
@@ -809,7 +548,6 @@ def edit_mahasiswa(
     mahasiswa.no_hp = no_hp
     if wa_id:
         mahasiswa.wa_id = wa_id
-    mahasiswa.judul_penelitian = judul_penelitian.strip() if (judul_penelitian and judul_penelitian.strip()) else None
 
     # Update password akun portal jika diisi
     if password and password.strip():
@@ -1029,112 +767,17 @@ def generate_surat_admin(
     )
 
 
-# ---------- Surat Custom: Master Template ----------
-
-def _terapkan_form_template(template: SuratTemplate, values: dict, fields: list[dict]) -> None:
-    """Salin nilai form ke object ORM template."""
-    template.kode = values["kode"]
-    template.nama = values["nama"]
-    template.kategori = values["kategori"] or None
-    template.judul = values["judul"]
-    template.kop_baris = parse_kop_baris(values["kop_baris"])
-    template.format_nomor = values["format_nomor"] or None
-    template.tempat_surat = values["tempat_surat"] or None
-    template.pembuka = values["pembuka"] or None
-    template.isi_template = values["isi_template"] or None
-    template.penutup = values["penutup"] or None
-    template.penandatangan_nama = values["penandatangan_nama"] or None
-    template.penandatangan_nip = values["penandatangan_nip"] or None
-    template.penandatangan_pangkat_gol = values["penandatangan_pangkat_gol"] or None
-    template.penandatangan_jabatan = values["penandatangan_jabatan"] or None
-    template.penandatangan_atas_nama = values["penandatangan_atas_nama"] or None
-    template.tampilkan_tabel_mahasiswa = values["tampilkan_tabel_mahasiswa"]
-    template.aktif = values["aktif"]
-    template.untuk_mahasiswa = values.get("untuk_mahasiswa", False)
-    template.bisa_via_bot = values.get("bisa_via_bot", False)
-    template.tabel_mahasiswa_field = values.get("tabel_field") or None
-    template.penandatangan_list = values.get("penandatangan") or None
-    if values.get("penandatangan"):
-        p0 = values["penandatangan"][0]
-        template.penandatangan_nama = p0.get("nama") or template.penandatangan_nama
-        template.penandatangan_nip = p0.get("nip") or template.penandatangan_nip
-        template.penandatangan_pangkat_gol = p0.get("pangkat_gol") or template.penandatangan_pangkat_gol
-        template.penandatangan_jabatan = p0.get("jabatan") or template.penandatangan_jabatan
-        template.penandatangan_atas_nama = p0.get("atas_nama") or template.penandatangan_atas_nama
-        if p0.get("ttd_path"):
-            template.tanda_tangan_path = p0.get("ttd_path")
-    template.custom_fields = fields
-
-
-def _values_form_template(
-    kode: str, nama: str, kategori: str, judul: str, kop_baris: str,
-    format_nomor: str, tempat_surat: str, pembuka: str, isi_template: str,
-    penutup: str, penandatangan_nama: str, penandatangan_nip: str,
-    penandatangan_pangkat_gol: str, penandatangan_jabatan: str,
-    penandatangan_atas_nama: str, tampilkan_tabel_mahasiswa: bool,
-    aktif: bool, untuk_mahasiswa: bool = False, bisa_via_bot: bool = False,
-) -> dict:
-    return {
-        "kode": (kode or "").strip().upper(),
-        "nama": (nama or "").strip(),
-        "kategori": (kategori or "").strip(),
-        "judul": (judul or "").strip(),
-        "kop_baris": kop_baris or "",
-        "format_nomor": (format_nomor or "").strip(),
-        "tempat_surat": (tempat_surat or "").strip(),
-        "pembuka": pembuka or "",
-        "isi_template": isi_template or "",
-        "penutup": penutup or "",
-        "penandatangan_nama": (penandatangan_nama or "").strip(),
-        "penandatangan_nip": (penandatangan_nip or "").strip(),
-        "penandatangan_pangkat_gol": (penandatangan_pangkat_gol or "").strip(),
-        "penandatangan_jabatan": (penandatangan_jabatan or "").strip(),
-        "penandatangan_atas_nama": (penandatangan_atas_nama or "").strip(),
-        "tampilkan_tabel_mahasiswa": tampilkan_tabel_mahasiswa,
-        "aktif": aktif,
-        "untuk_mahasiswa": untuk_mahasiswa,
-        "bisa_via_bot": bisa_via_bot,
-    }
-
-
-def _parse_penandatangan(namas, nips, pangkats, jabatans, atas_namas, ttd_paths):
-    """Rakit list penandatangan dari input array td_nama[] dst. Abaikan baris tanpa nama."""
-    hasil = []
-    if not namas:
-        return hasil
-    for i, nama in enumerate(namas):
-        nama = (nama or "").strip()
-        if not nama:
-            continue
-        ambil = (lambda arr, idx: (arr[idx].strip() if arr and idx < len(arr) else ""))
-        hasil.append({
-            "nama": nama,
-            "nip": ambil(nips, i),
-            "pangkat_gol": ambil(pangkats, i),
-            "jabatan": ambil(jabatans, i),
-            "atas_nama": ambil(atas_namas, i),
-            "ttd_path": ambil(ttd_paths, i),
-        })
-    return hasil
-
-
-def _validasi_values_template(values: dict) -> str:
-    if not values["nama"] or not values["judul"]:
-        return "Nama template dan judul surat wajib diisi."
-    if not values["kode"]:
-        return "Kode template wajib diisi."
-    if not re.fullmatch(r"[A-Z0-9_]+", values["kode"]):
-        return "Kode template hanya boleh huruf, angka, dan underscore (contoh: BEBAS_AKADEMIK)."
-    return ""
+# ---------- Surat Custom: Master Template (Read-Only) ----------
 
 
 @router.get("/surat/template", response_class=HTMLResponse)
 def halaman_template_surat(request: Request, db: Session = Depends(get_db)):
-    """Daftar master template surat custom."""
+    """Daftar master template surat (read-only)."""
     admin = require_admin(request, db)
     daftar = (
         db.query(SuratTemplate)
-        .order_by(SuratTemplate.aktif.desc(), SuratTemplate.nama.asc())
+        .filter(SuratTemplate.aktif.is_(True))
+        .order_by(SuratTemplate.nama.asc())
         .all()
     )
     return templates.TemplateResponse(
@@ -1149,346 +792,14 @@ def halaman_template_surat(request: Request, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/surat/template/new", response_class=HTMLResponse)
-def form_template_baru(request: Request, db: Session = Depends(get_db)):
-    """Form buat template baru (bisa clone dari ?clone=<id>)."""
-    admin = require_admin(request, db)
-    clone_id = request.query_params.get("clone")
-    sumber = None
-    if clone_id and clone_id.isdigit():
-        sumber = db.query(SuratTemplate).filter(SuratTemplate.id == int(clone_id)).first()
-
-    values = _nilai_template(sumber)
-    if sumber:
-        values["kode"] = ""
-        values["nama"] = f"{values['nama']} (copy)"
-    return _render_form_template(request, admin, values, _custom_fields_dari(sumber), db=db)
-
-
-def _custom_fields_dari(template: Optional[SuratTemplate]) -> list[dict]:
-    if not template or not template.custom_fields:
-        return []
-    return [dict(f) for f in template.custom_fields if isinstance(f, dict)]
-
-
-@router.post("/surat/template/new")
-def simpan_template_baru(
-    request: Request,
-    kode: str = Form(""),
-    nama: str = Form(""),
-    kategori: str = Form(""),
-    judul: str = Form(""),
-    kop_baris: str = Form(""),
-    format_nomor: str = Form(""),
-    tempat_surat: str = Form(""),
-    pembuka: str = Form(""),
-    isi_template: str = Form(""),
-    penutup: str = Form(""),
-    penandatangan_nama: str = Form(""),
-    penandatangan_nip: str = Form(""),
-    penandatangan_pangkat_gol: str = Form(""),
-    penandatangan_jabatan: str = Form(""),
-    penandatangan_atas_nama: str = Form(""),
-    tampilkan_tabel_mahasiswa: Optional[str] = Form(None),
-    aktif: Optional[str] = Form(None),
-    untuk_mahasiswa: Optional[str] = Form(None),
-    bisa_via_bot: Optional[str] = Form(None),
-    tabel_field: Optional[List[str]] = Form(None),
-    td_nama: Optional[List[str]] = Form(None),
-    td_nip: Optional[List[str]] = Form(None),
-    td_pangkat: Optional[List[str]] = Form(None),
-    td_jabatan: Optional[List[str]] = Form(None),
-    td_atas_nama: Optional[List[str]] = Form(None),
-    field_key: Optional[List[str]] = Form(None),
-    field_label: Optional[List[str]] = Form(None),
-    field_tipe: Optional[List[str]] = Form(None),
-    field_wajib: Optional[List[str]] = Form(None),
-    db: Session = Depends(get_db),
-):
-    """Simpan template surat custom baru."""
-    admin = require_admin(request, db)
-    values = _values_form_template(
-        kode, nama, kategori, judul, kop_baris, format_nomor, tempat_surat,
-        pembuka, isi_template, penutup, penandatangan_nama, penandatangan_nip,
-        penandatangan_pangkat_gol, penandatangan_jabatan,
-        penandatangan_atas_nama, bool(tampilkan_tabel_mahasiswa), bool(aktif),
-        bool(untuk_mahasiswa), bool(bisa_via_bot),
-    )
-    values["tabel_field"] = [f for f in (tabel_field or []) if f]
-    values["penandatangan"] = _parse_penandatangan(td_nama, td_nip, td_pangkat, td_jabatan, td_atas_nama, None)
-    fields, error = _parse_custom_fields(field_key, field_label, field_tipe, field_wajib)
-    if not error:
-        error = _validasi_values_template(values)
-    if not error and db.query(SuratTemplate).filter(SuratTemplate.kode == values["kode"]).first():
-        error = f"Kode template '{values['kode']}' sudah dipakai."
-    if error:
-        return _render_form_template(request, admin, values, fields, error=error, db=db)
-
-    template = SuratTemplate()
-    _terapkan_form_template(template, values, fields)
-    db.add(template)
-    db.commit()
-    return RedirectResponse(
-        url="/admin/surat/template?success=Template+surat+berhasil+dibuat!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.get("/surat/template/{template_id}/edit", response_class=HTMLResponse)
-def form_edit_template(request: Request, template_id: int, db: Session = Depends(get_db)):
-    """Form edit template surat custom."""
-    admin = require_admin(request, db)
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if not template:
-        return RedirectResponse(
-            url="/admin/surat/template?error=Template+tidak+ditemukan!",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    return _render_form_template(
-        request, admin, _nilai_template(template),
-        _custom_fields_dari(template), template_id=template.id, db=db,
-    )
-
-
-@router.post("/surat/template/{template_id}/edit")
-def update_template(
-    request: Request,
-    template_id: int,
-    kode: str = Form(""),
-    nama: str = Form(""),
-    kategori: str = Form(""),
-    judul: str = Form(""),
-    kop_baris: str = Form(""),
-    format_nomor: str = Form(""),
-    tempat_surat: str = Form(""),
-    pembuka: str = Form(""),
-    isi_template: str = Form(""),
-    penutup: str = Form(""),
-    penandatangan_nama: str = Form(""),
-    penandatangan_nip: str = Form(""),
-    penandatangan_pangkat_gol: str = Form(""),
-    penandatangan_jabatan: str = Form(""),
-    penandatangan_atas_nama: str = Form(""),
-    tampilkan_tabel_mahasiswa: Optional[str] = Form(None),
-    aktif: Optional[str] = Form(None),
-    untuk_mahasiswa: Optional[str] = Form(None),
-    bisa_via_bot: Optional[str] = Form(None),
-    tabel_field: Optional[List[str]] = Form(None),
-    td_nama: Optional[List[str]] = Form(None),
-    td_nip: Optional[List[str]] = Form(None),
-    td_pangkat: Optional[List[str]] = Form(None),
-    td_jabatan: Optional[List[str]] = Form(None),
-    td_atas_nama: Optional[List[str]] = Form(None),
-    td_ttd_path: Optional[List[str]] = Form(None),
-    field_key: Optional[List[str]] = Form(None),
-    field_label: Optional[List[str]] = Form(None),
-    field_tipe: Optional[List[str]] = Form(None),
-    field_wajib: Optional[List[str]] = Form(None),
-    db: Session = Depends(get_db),
-):
-    """Update template surat custom. Flag akses (untuk_mahasiswa/bisa_via_bot)
-    ikut dikirim form — tanpa ini setiap Simpan me-reset flag ke False."""
-    admin = require_admin(request, db)
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if not template:
-        return RedirectResponse(
-            url="/admin/surat/template?error=Template+tidak+ditemukan!",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    values = _values_form_template(
-        kode, nama, kategori, judul, kop_baris, format_nomor, tempat_surat,
-        pembuka, isi_template, penutup, penandatangan_nama, penandatangan_nip,
-        penandatangan_pangkat_gol, penandatangan_jabatan,
-        penandatangan_atas_nama, bool(tampilkan_tabel_mahasiswa), bool(aktif),
-        bool(untuk_mahasiswa), bool(bisa_via_bot),
-    )
-    values["tabel_field"] = [f for f in (tabel_field or []) if f]
-    values["penandatangan"] = _parse_penandatangan(td_nama, td_nip, td_pangkat, td_jabatan, td_atas_nama, td_ttd_path)
-    fields, error = _parse_custom_fields(field_key, field_label, field_tipe, field_wajib)
-    if not error:
-        error = _validasi_values_template(values)
-    if not error:
-        bentrok = db.query(SuratTemplate).filter(
-            SuratTemplate.kode == values["kode"],
-            SuratTemplate.id != template.id,
-        ).first()
-        if bentrok:
-            error = f"Kode template '{values['kode']}' sudah dipakai."
-    if error:
-        return _render_form_template(
-            request, admin, values, fields, template_id=template.id, error=error, db=db,
-        )
-
-    _terapkan_form_template(template, values, fields)
-    db.commit()
-    return RedirectResponse(
-        url="/admin/surat/template?success=Template+surat+berhasil+diperbarui!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-def _simpan_upload_gambar(file_bytes: bytes, nama_file: str, prefix: str) -> str:
-    """Simpan upload gambar via app.branding (raise ValueError bila tak valid)."""
-    from app.branding import simpan_gambar
-
-    return simpan_gambar(file_bytes, nama_file, prefix)
-
-
-@router.get("/surat/template/{template_id}/ttd")
-def pratinjau_tanda_tangan(request: Request, template_id: int, db: Session = Depends(get_db)):
-    """Sajikan gambar tanda tangan template untuk pratinjau admin (dukung ?idx=N)."""
-    require_admin(request, db)
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if not template:
-        return Response(status_code=404)
-    idx_raw = request.query_params.get("idx")
-    path = None
-    if idx_raw is not None and idx_raw.isdigit():
-        idx = int(idx_raw)
-        daftar = [d for d in (template.penandatangan_list or []) if isinstance(d, dict)]
-        if idx < len(daftar):
-            path = daftar[idx].get("ttd_path")
-    if not path:
-        path = template.tanda_tangan_path
-    if not path or not os.path.exists(path):
-        return Response(status_code=404)
-    return FileResponse(path)
-
-
-@router.post("/surat/template/{template_id}/upload-ttd")
-async def upload_tanda_tangan(
-    request: Request,
-    template_id: int,
-    db: Session = Depends(get_db),
-):
-    """Unggah gambar tanda tangan penandatangan ke-?idx= (PNG/JPG, maks 2 MB).
-
-    idx = nomor baris penandatangan di form; tanpa idx dianggap penandatangan
-    pertama (kompatibilitas)."""
-    require_admin(request, db)
-    form = await request.form()
-    file = form.get("file")
-    idx_raw = (form.get("idx") or "0").strip()
-    idx = int(idx_raw) if idx_raw.isdigit() else 0
-
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if not template or file is None or not hasattr(file, "file"):
-        return RedirectResponse(
-            url="/admin/surat/template?error=Template+atau+file+tidak+valid!",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    try:
-        path = _simpan_upload_gambar(file.file.read(), file.filename or "ttd.png", f"ttd_{template_id}_{idx}.")
-    except ValueError as e:
-        return RedirectResponse(
-            url=f"/admin/surat/template/{template_id}/edit?error={quote_plus(str(e))}",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    daftar = [d for d in (template.penandatangan_list or []) if isinstance(d, dict)]
-    while len(daftar) <= idx:
-        daftar.append({"nama": "", "nip": "", "pangkat_gol": "", "jabatan": "", "atas_nama": "", "ttd_path": ""})
-    daftar[idx]["ttd_path"] = path
-    template.penandatangan_list = daftar
-    if idx == 0 and not template.tanda_tangan_path:
-        template.tanda_tangan_path = path  # kompatibilitas: ttd utama
-    db.commit()
-    return RedirectResponse(
-        url=f"/admin/surat/template/{template_id}/edit?success=Gambar+tanda+tangan+tersimpan!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.post("/surat/template/{template_id}/hapus-ttd")
-async def hapus_tanda_tangan(
-    request: Request,
-    template_id: int,
-    db: Session = Depends(get_db),
-):
-    """Hapus gambar tanda tangan penandatangan ke-?idx=."""
-    require_admin(request, db)
-    form = await request.form()
-    idx_raw = (form.get("idx") or "0").strip()
-    idx = int(idx_raw) if idx_raw.isdigit() else 0
-
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if template:
-        daftar = [d for d in (template.penandatangan_list or []) if isinstance(d, dict)]
-        if idx < len(daftar):
-            path = daftar[idx].get("ttd_path")
-            if path and os.path.exists(path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
-            daftar[idx]["ttd_path"] = ""
-            template.penandatangan_list = daftar
-        if template.tanda_tangan_path and not os.path.exists(template.tanda_tangan_path):
-            template.tanda_tangan_path = None
-        db.commit()
-    return RedirectResponse(
-        url=f"/admin/surat/template/{template_id}/edit?success=Gambar+tanda+tangan+dihapus!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.post("/branding/logo")
-def unggah_logo_kampus(
-    request: Request,
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-):
-    """Unggah logo kampus global untuk kop surat (PNG/JPG, maks 2 MB)."""
-    require_admin(request, db)
-    try:
-        _simpan_upload_gambar(file.file.read(), file.filename or "logo.png", "logo_kampus.")
-    except ValueError as e:
-        return RedirectResponse(
-            url=f"/admin/surat/template?error={quote_plus(str(e))}",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    return RedirectResponse(
-        url="/admin/surat/template?success=Logo+kampus+tersimpan!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.get("/branding/logo")
-def pratinjau_logo_kampus(request: Request, db: Session = Depends(get_db)):
-    """Sajikan file logo untuk pratinjau di panel admin (butuh login admin)."""
-    require_admin(request, db)
-    path = branding.path_logo()
-    if not path or not os.path.exists(path):
-        return Response(status_code=404)
-    return FileResponse(path)
-
-
-@router.post("/branding/logo/hapus")
-def hapus_logo_kampus(request: Request, db: Session = Depends(get_db)):
-    """Hapus logo kampus global."""
-    require_admin(request, db)
-    branding.hapus_logo()
-    return RedirectResponse(
-        url="/admin/surat/template?success=Logo+kampus+dihapus!",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
+@router.api_route("/surat/template/new", methods=["GET", "POST"])
+@router.api_route("/surat/template/{template_id}/edit", methods=["GET", "POST"])
 @router.post("/surat/template/{template_id}/toggle")
-def toggle_template(
-    request: Request,
-    template_id: int,
-    db: Session = Depends(get_db),
-):
-    """Aktifkan / nonaktifkan template (soft delete, riwayat tetap aman)."""
+def template_read_only(request: Request, template_id: Optional[int] = None, db: Session = Depends(get_db)):
+    """Master template bersifat read-only (tidak ada create/update)."""
     require_admin(request, db)
-    template = db.query(SuratTemplate).filter(SuratTemplate.id == template_id).first()
-    if template:
-        template.aktif = not template.aktif
-        db.commit()
     return RedirectResponse(
-        url="/admin/surat/template?success=Status+template+diperbarui!",
+        url="/admin/surat/template?error=Master+template+bersifat+read-only.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 

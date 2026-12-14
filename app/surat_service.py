@@ -145,7 +145,6 @@ def build_context(
         "alamat": str(_ambil(data_mahasiswa, "alamat", "") or ""),
         "email": str(_ambil(data_mahasiswa, "email", "") or ""),
         "no_hp": str(_ambil(data_mahasiswa, "no_hp", "") or ""),
-        "judul_penelitian": str(_ambil(data_mahasiswa, "judul_penelitian", "") or ""),
         "nomor_surat": nomor_surat or "",
         "tanggal_surat": format_tanggal_indonesia(tanggal_surat),
         "tempat_surat": str(_ambil(template, "tempat_surat", "") or ""),
@@ -280,7 +279,6 @@ FIELD_IDENTITAS = {
     "alamat": ("Alamat Domisili", "alamat"),
     "email": ("Email", "email"),
     "no_hp": ("No. WhatsApp", "no_hp"),
-    "judul_penelitian": ("Judul Penelitian", "judul_penelitian"),
 }
 
 FIELD_IDENTITAS_DEFAULT = ["nama", "nim", "ttl", "prodi", "fakultas", "semester", "alamat"]

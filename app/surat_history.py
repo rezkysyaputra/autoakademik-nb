@@ -84,7 +84,6 @@ def terbitkan_surat_bawaan(
         "tempat_lahir": getattr(mahasiswa, "tempat_lahir", "") or "",
         "tanggal_lahir": getattr(mahasiswa, "tanggal_lahir", "") or "",
         "alamat": getattr(mahasiswa, "alamat", "") or "",
-        "judul_penelitian": getattr(mahasiswa, "judul_penelitian", "") or "",
     }
 
     template = (

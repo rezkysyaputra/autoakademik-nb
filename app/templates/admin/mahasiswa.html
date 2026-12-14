@@ -68,11 +68,6 @@
                     <td class="whitespace-nowrap px-5 py-4 font-mono text-[12px] text-neutral-600">{{ m.nim }}</td>
                     <td class="px-5 py-4 font-semibold text-neutral-950">
                         <span class="block">{{ m.nama }}</span>
-                        {% if m.judul_penelitian %}
-                        <span class="mt-0.5 block max-w-xs truncate text-[11px] font-normal text-neutral-400" title="{{ m.judul_penelitian }}">
-                            <span class="material-symbols-outlined text-[12px] align-middle">menu_book</span> {{ m.judul_penelitian }}
-                        </span>
-                        {% endif %}
                     </td>
                     <td class="whitespace-nowrap px-5 py-4">
                         <span class="block text-neutral-800">{{ m.program_studi.nama_prodi if m.program_studi else '-' }}</span>
@@ -104,7 +99,6 @@
                             data-email="{{ m.email or '' }}"
                             data-no-hp="{{ m.no_hp }}"
                             data-wa-id="{{ m.wa_id or '' }}"
-                            data-judul-penelitian="{{ m.judul_penelitian or '' }}"
                             data-pending="{{ 'true' if item.has_pending_perbaikan else 'false' }}"
                             onclick="openEditStudent(this)">
                             <span class="material-symbols-outlined text-[18px]">edit</span>

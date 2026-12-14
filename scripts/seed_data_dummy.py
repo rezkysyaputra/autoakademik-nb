@@ -17,7 +17,7 @@ from app.models import (
 from app.auth import hash_password
 from app.branding import BRANDING_DIR
 from app.surat_history import terbitkan_surat_bawaan
-from app.surat_seed import seed_template_bebas_akademik, seed_template_surat_bawaan
+from app.surat_seed import seed_dua_template_surat
 
 
 FAKULTAS_FMIPA = "Fakultas Matematika dan Ilmu Pengetahuan Alam"
@@ -115,11 +115,9 @@ def bersihkan(db) -> None:
 
 
 def seed_prodi_dan_mahasiswa(db) -> dict[str, Mahasiswa]:
-    print("[1b] Seed ulang master template surat (format UHO FMIPA)...")
-    if seed_template_bebas_akademik(db):
-        print("      BEBAS_AKADEMIK dibuat.")
-    kode_baru = seed_template_surat_bawaan(db)
-    print(f"      Template bawaan dibuat: {', '.join(kode_baru) if kode_baru else '(sudah ada)'}")
+    print("[1b] Seed ulang master template surat (2 template resmi UHO FMIPA)...")
+    kode_baru = seed_dua_template_surat(db)
+    print(f"      Template dibuat: {', '.join(kode_baru) if kode_baru else '(sudah ada)'}")
 
     print("[2/4] Membuat prodi FMIPA + mahasiswa dummy...")
     prodi_map = {}

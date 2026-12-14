@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.models import User, ProgramStudi, Mahasiswa, UserRole, SessionChat
 from app.auth import hash_password
-from app.surat_seed import seed_template_bebas_akademik, seed_template_surat_bawaan
+from app.surat_seed import seed_dua_template_surat
 from app.routers import api, auth, mahasiswa, admin
 
 
@@ -70,7 +70,6 @@ def _migrasi_kolom():
         "ALTER TABLE surat_template ADD COLUMN tanda_tangan_path VARCHAR(255) NULL",
         "ALTER TABLE surat_template ADD COLUMN penandatangan_list JSON NULL",
         "ALTER TABLE surat_template ADD COLUMN tabel_mahasiswa_field JSON NULL",
-        "ALTER TABLE mahasiswa ADD COLUMN judul_penelitian TEXT NULL",
     ]
     with engine.connect() as koneksi:
         for perintah in migrasi:
@@ -156,11 +155,9 @@ def _seed_data_default():
             db.add(SessionChat(wa_id=demo_jid, state="Awal"))
             db.commit()
 
-        # 6. Master template surat bawaan (Bebas Akademik + 4 surat)
-        if seed_template_bebas_akademik(db):
-            print("[Startup] Seed template surat: BEBAS_AKADEMIK.")
-        for kode in seed_template_surat_bawaan(db):
-            print(f"[Startup] Seed template surat bawaan: {kode}.")
+        # 6. Master template surat resmi (2 template: BEBAS_AKADEMIK & SKL)
+        for kode in seed_dua_template_surat(db):
+            print(f"[Startup] Seed template surat: {kode}.")
 
         print("[Startup] Seed data lengkap.")
     finally:

@@ -58,11 +58,6 @@
                 <textarea name="alamat" rows="2" placeholder="Alamat lengkap" class="input resize-none"></textarea>
             </div>
 
-            <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Penelitian <span class="font-normal text-neutral-400">(opsional)</span></label>
-                <textarea name="judul_penelitian" rows="2" placeholder="Judul skripsi / riset / tugas akhir mahasiswa" class="input resize-none"></textarea>
-            </div>
-
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID <span class="font-normal text-neutral-400">(opsional)</span></label>
@@ -146,11 +141,6 @@
                 <textarea id="edit_alamat" name="alamat" rows="2" class="input resize-none"></textarea>
             </div>
 
-            <div>
-                <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Judul Penelitian <span class="font-normal text-neutral-400">(opsional)</span></label>
-                <textarea id="edit_judul_penelitian" name="judul_penelitian" rows="2" placeholder="Judul skripsi / riset / tugas akhir mahasiswa" class="input resize-none"></textarea>
-            </div>
-
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">WA ID</label>
@@ -204,7 +194,6 @@
         document.getElementById('edit_email').value = data.email || '';
         document.getElementById('edit_no_hp').value = data.noHp || '';
         document.getElementById('edit_wa_id').value = data.waId || '';
-        document.getElementById('edit_judul_penelitian').value = data.judulPenelitian || '';
         document.getElementById('edit_password').value = '';
         document.getElementById('edit_resolve_perbaikan').checked = data.pending === 'true';
         const modal = document.getElementById('editStudentModal');
@@ -232,7 +221,6 @@
         tombol.dataset.email = {{ (edit_student.email or '')|tojson }};
         tombol.dataset.noHp = {{ (edit_student.no_hp or '')|tojson }};
         tombol.dataset.waId = {{ (edit_student.wa_id or '')|tojson }};
-        tombol.dataset.judulPenelitian = {{ (edit_student.judul_penelitian or '')|tojson }};
         tombol.dataset.pending = {{ 'true' if edit_student.wa_id and edit_student.wa_id in (pending_wa_ids or []) else 'false' }};
         openEditStudent(tombol);
     });
