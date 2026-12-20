@@ -100,77 +100,9 @@
             transform: translateY(-1px);
         }
 
-        .input {
-            width: 100%;
-            background: #ffffff;
-            border: 1px solid #e5e5e5;
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 13px;
-            line-height: 20px;
-            color: #171717;
-            transition: border-color .18s ease, box-shadow .18s ease;
+        .input, .btn-primary, .btn-secondary, .btn-ghost {
+            /* dipindah ke layer components Tailwind di bawah agar tidak kalah oleh @tailwindcss/forms */
         }
-        .input::placeholder { color: #a3a3a3; }
-        .input:focus {
-            outline: none;
-            border-color: #0a0a0a;
-            box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
-        }
-        .input:disabled, .input[readonly] { background: #fafafa; color: #525252; }
-
-        .btn-primary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: #0a0a0a;
-            color: #ffffff;
-            border: 1px solid #0a0a0a;
-            border-radius: 10px;
-            padding: 10px 18px;
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 20px;
-            transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-        }
-        .btn-primary:hover { background: #262626; border-color: #262626; }
-        .btn-primary:active { transform: scale(.985); }
-
-        .btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: #ffffff;
-            color: #171717;
-            border: 1px solid #e5e5e5;
-            border-radius: 10px;
-            padding: 10px 18px;
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 20px;
-            transition: background .18s ease, border-color .18s ease, transform .12s ease;
-        }
-        .btn-secondary:hover { background: #fafafa; border-color: #d4d4d4; }
-        .btn-secondary:active { transform: scale(.985); }
-
-        .btn-ghost {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: transparent;
-            color: #525252;
-            border: 1px solid transparent;
-            border-radius: 10px;
-            padding: 8px 12px;
-            font-size: 13px;
-            font-weight: 500;
-            transition: background .18s ease, color .18s ease;
-        }
-        .btn-ghost:hover { background: #f5f5f5; color: #171717; }
 
         .badge {
             display: inline-flex;
@@ -217,6 +149,85 @@
         @keyframes pageEnter {
             from { opacity: 0; }
             to { opacity: 1; }
+        }
+    </style>
+
+    <style type="text/tailwindcss">
+        @layer components {
+            .input {
+                width: 100%;
+                background-color: #ffffff;
+                border: 1px solid #e5e5e5;
+                border-radius: 10px;
+                padding: 0.625rem 0.875rem;
+                font-size: 13px;
+                line-height: 20px;
+                color: #171717;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+                transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+            }
+            .input::placeholder { color: #a3a3a3; }
+            .input:hover:not(:disabled):not([readonly]) { border-color: #d4d4d4; }
+            .input:focus {
+                outline: none;
+                border-color: #0a0a0a;
+                box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
+            }
+            .input:disabled, .input[readonly] { background-color: #fafafa; color: #525252; cursor: not-allowed; }
+            select.input { padding-right: 2.25rem; }
+
+            .btn-primary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: #0a0a0a;
+                color: #ffffff;
+                border: 1px solid #0a0a0a;
+                border-radius: 10px;
+                padding: 10px 18px;
+                font-size: 13px;
+                font-weight: 600;
+                line-height: 20px;
+                transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            }
+            .btn-primary:hover { background: #262626; border-color: #262626; }
+            .btn-primary:active { transform: scale(.985); }
+
+            .btn-secondary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: #ffffff;
+                color: #171717;
+                border: 1px solid #e5e5e5;
+                border-radius: 10px;
+                padding: 10px 18px;
+                font-size: 13px;
+                font-weight: 600;
+                line-height: 20px;
+                transition: background .18s ease, border-color .18s ease, transform .12s ease;
+            }
+            .btn-secondary:hover { background: #fafafa; border-color: #d4d4d4; }
+            .btn-secondary:active { transform: scale(.985); }
+
+            .btn-ghost {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: transparent;
+                color: #525252;
+                border: 1px solid transparent;
+                border-radius: 10px;
+                padding: 8px 12px;
+                font-size: 13px;
+                font-weight: 500;
+                transition: background .18s ease, color .18s ease;
+            }
+            .btn-ghost:hover { background: #f5f5f5; color: #171717; }
         }
     </style>
 </head>

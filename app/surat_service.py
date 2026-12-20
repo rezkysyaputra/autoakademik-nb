@@ -164,6 +164,10 @@ def build_context(
         if not key:
             continue
         nilai = custom_fields.get(key, "")
+        if not nilai and key == "sk_nomor":
+            nilai = nomor_surat or "-"
+        elif not nilai and key == "sk_tanggal":
+            nilai = tanggal_surat
         if field.get("tipe") == "date":
             nilai = format_tanggal_indonesia(nilai)
         konteks[f"field.{key}"] = str(nilai or "")
@@ -544,16 +548,16 @@ def _blok_penandatangan(template, konteks, gaya: dict, baris_tanggal: str):
 
 
 def _kop_dengan_logo(path_logo: str, paragraf_kop: list) -> Table:
-    """Kop surat dengan logo kampus di kiri dan baris kop di tengah kolom teks."""
-    logo = _gambar_dengan_lebar(path_logo, lebar=74, tinggi_maks=74)
+    """Kop surat dengan logo di kiri dan teks tepat di tengah halaman (kolom simetris)."""
+    logo = _gambar_dengan_lebar(path_logo, lebar=60, tinggi_maks=64)
     tabel = Table(
-        [[logo if logo else "", paragraf_kop]],
-        colWidths=[95, 400],
+        [[logo if logo else "", paragraf_kop, ""]],
+        colWidths=[65, 375, 65],
     )
     tabel.setStyle(TableStyle([
         ("VALIGN", (0, 0), (0, 0), "MIDDLE"),
         ("VALIGN", (1, 0), (1, 0), "TOP"),
-        ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("ALIGN", (0, 0), (0, 0), "LEFT"),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
         ("TOPPADDING", (0, 0), (-1, -1), 0),

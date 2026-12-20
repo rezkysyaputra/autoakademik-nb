@@ -32,9 +32,10 @@
 </div>
 {% endif %}
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-    <!-- Profil -->
-    <div class="card p-5 lg:col-span-4">
+<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+    <!-- Kolom kiri: Profil + Ajukan Koreksi Data -->
+    <div class="space-y-4 lg:col-span-4">
+        <div class="card p-5">
         <div class="flex items-center gap-3">
             <span class="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-950 text-[17px] font-semibold text-white">
                 {{ (mahasiswa.nama if mahasiswa else user.username)[:1]|upper }}
@@ -83,10 +84,57 @@
             </a>
         </div>
 
-        <a href="/mahasiswa/profile" class="btn-secondary mt-3 h-9 w-full text-[12px]">
-            <span class="material-symbols-outlined text-[16px]">person</span>
-            Lihat Profil Lengkap
-        </a>
+            <a href="/mahasiswa/profile" class="btn-secondary mt-3 h-9 w-full text-[12px]">
+                <span class="material-symbols-outlined text-[16px]">person</span>
+                Lihat Profil Lengkap
+            </a>
+        </div>
+
+        <!-- Ajukan koreksi -->
+        <div class="card p-5">
+            <h2 class="text-[14px] font-semibold text-neutral-950">Ajukan Koreksi Data</h2>
+            <p class="mt-0.5 text-[12px] text-neutral-500">Admin akan meninjau perubahan data Anda.</p>
+
+            {% if koreksi_terakhir %}
+            <div class="mt-3 flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+                <span class="material-symbols-outlined text-[16px] text-neutral-400">info</span>
+                <div class="min-w-0">
+                    <p class="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-400">Status terakhir</p>
+                    <p class="mt-0.5 text-[11.5px] text-neutral-600">
+                        {% if koreksi_terakhir.status.value == 'pending' %}
+                        <span class="badge badge-amber mt-1">Menunggu tinjauan</span>
+                        {% else %}
+                        <span class="badge badge-green mt-1">Sudah ditindaklanjuti</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+
+            <form action="/mahasiswa/koreksi" method="POST" class="mt-4 space-y-3">
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Data yang dikoreksi</label>
+                    <select name="data_field" class="input h-10">
+                        <option value="Nama">Nama</option>
+                        <option value="NIM">NIM</option>
+                        <option value="Tempat Tanggal Lahir">Tempat / Tanggal Lahir</option>
+                        <option value="Program Studi">Program Studi</option>
+                        <option value="Semester">Semester</option>
+                        <option value="Alamat">Alamat</option>
+                        <option value="Email">Email</option>
+                        <option value="No. HP">No. HP</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-[11.5px] font-semibold text-neutral-700">Data yang benar</label>
+                    <textarea name="data_benar" rows="3" required placeholder="Tuliskan data yang benar..." class="input resize-none"></textarea>
+                </div>
+                <button type="submit" class="btn-primary h-10 w-full text-[12.5px]">
+                    <span class="material-symbols-outlined text-[17px]">send</span>
+                    Kirim Permintaan
+                </button>
+            </form>
+        </div>
     </div>
 
     <!-- Riwayat -->
