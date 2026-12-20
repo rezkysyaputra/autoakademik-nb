@@ -127,7 +127,7 @@
             {% if pesan.pengirim == 'mahasiswa' %}
             <div class="flex justify-end">
                 <div class="max-w-[78%] rounded-2xl rounded-br-md border border-green-200 bg-green-100 px-3.5 py-2.5">
-                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-900">{{ pesan.isi }}</p>
+                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-900">{{ pesan.isi|format_wa }}</p>
                     <p class="mt-1 text-right text-[9.5px] text-neutral-500">
                         {{ pesan.created_at.strftime('%H:%M') if pesan.created_at }}
                     </p>
@@ -139,7 +139,7 @@
                     <span class="material-symbols-outlined text-[14px]">smart_toy</span>
                 </span>
                 <div class="max-w-[78%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-3.5 py-2.5 shadow-card">
-                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-800">{{ pesan.isi }}</p>
+                    <p class="whitespace-pre-wrap break-words text-[12.5px] leading-5 text-neutral-800">{{ pesan.isi|format_wa }}</p>
                     <p class="mt-1 flex items-center justify-end gap-1 text-[9.5px] text-neutral-400">
                         {% if pesan.tipe == 'file' %}
                         <span class="material-symbols-outlined text-[11px]">picture_as_pdf</span>

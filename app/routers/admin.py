@@ -5,6 +5,7 @@ kelola akun, surat langsung, dan surat custom (master template + riwayat).
 import csv
 import io
 import os
+import re
 from datetime import date, datetime, timedelta
 from typing import Optional
 from urllib.parse import quote_plus
@@ -12,6 +13,7 @@ from urllib.parse import quote_plus
 from fastapi import APIRouter, Depends, Request, Form, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
@@ -36,6 +38,17 @@ from app.surat_service import (
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+
+
+def _format_wa_html(teks: Optional[str]) -> Markup:
+    """Konversi format WhatsApp (*bold*, _italic_) menjadi HTML aman."""
+    aman = str(escape(teks or ""))
+    aman = re.sub(r"(?<!\w)\*([^*\n]+?)\*(?!\w)", r"<strong>\1</strong>", aman)
+    aman = re.sub(r"(?<!\w)_([^_\n]+?)_(?!\w)", r"<em>\1</em>", aman)
+    return Markup(aman)
+
+
+templates.env.filters["format_wa"] = _format_wa_html
 
 router = APIRouter(prefix="/admin", tags=["Panel Admin"])
 
@@ -953,10 +966,9 @@ async def generate_surat_custom(
 def _query_riwayat(
     db: Session,
     q: str = "",
-    status_filter: str = "semua",
     kanal_filter: str = "semua",
 ) -> list[SuratTerbit]:
-    """Ambil riwayat surat dengan filter pencarian, status, dan kanal."""
+    """Ambil riwayat surat dengan filter pencarian dan kanal."""
     query = db.query(SuratTerbit)
     if q:
         pola = f"%{q}%"
@@ -971,11 +983,6 @@ def _query_riwayat(
                 Mahasiswa.nim.ilike(pola),
             )
         )
-    if status_filter == "issued":
-        query = query.filter(SuratTerbit.status == SuratStatus.issued)
-    elif status_filter == "revoked":
-        query = query.filter(SuratTerbit.status == SuratStatus.revoked)
-
     rows = (
         query.order_by(SuratTerbit.created_at.desc(), SuratTerbit.id.desc())
         .limit(500)
@@ -992,12 +999,9 @@ def _query_riwayat(
 
 @router.get("/surat/riwayat", response_class=HTMLResponse)
 def halaman_riwayat_surat(request: Request, db: Session = Depends(get_db)):
-    """Riwayat penerbitan surat + filter + tombol download/revoke/export."""
+    """Riwayat penerbitan surat + filter + tombol download/export."""
     admin = require_admin(request, db)
     q = (request.query_params.get("q") or "").strip()
-    status_filter = (request.query_params.get("status") or "semua").lower()
-    if status_filter not in ("issued", "revoked"):
-        status_filter = "semua"
     kanal_filter = (request.query_params.get("kanal") or "semua")
     if kanal_filter not in ("Web", "WhatsApp"):
         kanal_filter = "semua"
@@ -1007,9 +1011,8 @@ def halaman_riwayat_surat(request: Request, db: Session = Depends(get_db)):
         name="admin/surat_riwayat.html",
         context={
             "user": admin,
-            "riwayat": _query_riwayat(db, q, status_filter, kanal_filter),
+            "riwayat": _query_riwayat(db, q, kanal_filter),
             "q": q,
-            "status_filter": status_filter,
             "kanal_filter": kanal_filter,
             "issued_id": request.query_params.get("issued"),
             "success": request.query_params.get("success"),
@@ -1023,9 +1026,6 @@ def ekspor_riwayat_surat(request: Request, db: Session = Depends(get_db)):
     """Ekspor riwayat surat (mengikuti filter aktif) sebagai CSV."""
     require_admin(request, db)
     q = (request.query_params.get("q") or "").strip()
-    status_filter = (request.query_params.get("status") or "semua").lower()
-    if status_filter not in ("issued", "revoked"):
-        status_filter = "semua"
     kanal_filter = (request.query_params.get("kanal") or "semua")
     if kanal_filter not in ("Web", "WhatsApp"):
         kanal_filter = "semua"
@@ -1034,9 +1034,9 @@ def ekspor_riwayat_surat(request: Request, db: Session = Depends(get_db)):
     penulis = csv.writer(buffer, delimiter=";")
     penulis.writerow([
         "Nomor Surat", "Jenis Surat", "Kode Template", "Mahasiswa",
-        "NIM", "Tanggal", "Kanal", "Status", "File PDF",
+        "NIM", "Tanggal", "Kanal", "File PDF",
     ])
-    for surat in _query_riwayat(db, q, status_filter, kanal_filter):
+    for surat in _query_riwayat(db, q, kanal_filter):
         data = surat.data_json or {}
         mahasiswa = data.get("mahasiswa") or {}
         nama = surat.mahasiswa.nama if surat.mahasiswa else (mahasiswa.get("nama") or "")
@@ -1049,7 +1049,6 @@ def ekspor_riwayat_surat(request: Request, db: Session = Depends(get_db)):
             nim,
             surat.created_at.strftime("%Y-%m-%d %H:%M") if surat.created_at else "",
             data.get("kanal") or "Web",
-            surat.status.value,
             surat.file_name,
         ])
 
@@ -1088,25 +1087,4 @@ def download_surat_custom(
         surat.file_path,
         media_type="application/pdf",
         filename=surat.file_name,
-    )
-
-
-@router.post("/surat/riwayat/{surat_id}/status")
-def ubah_status_surat(
-    request: Request,
-    surat_id: int,
-    status_baru: str = Form(...),
-    db: Session = Depends(get_db),
-):
-    """Tandai surat sebagai issued / revoked (pembatalan)."""
-    require_admin(request, db)
-    surat = db.query(SuratTerbit).filter(SuratTerbit.id == surat_id).first()
-    if surat:
-        surat.status = (
-            SuratStatus.revoked if status_baru == "revoked" else SuratStatus.issued
-        )
-        db.commit()
-    return RedirectResponse(
-        url="/admin/surat/riwayat?success=Status+surat+diperbarui!",
-        status_code=status.HTTP_303_SEE_OTHER,
     )

@@ -70,14 +70,14 @@ STATE_AKHIR_TRANSCRIP = {
     "F1C122014": ("Koreksi Data", None),
 }
 
-# Riwayat surat dummy: (nim, kode_jenis, kanal)
+# Riwayat surat dummy: (nim, kode_jenis, kanal) — 1=BEBAS_AKADEMIK, 2=SKL
 RIWAYAT_DUMMY = [
     ("F1A122025", "1", "WhatsApp"),
-    ("F1A122025", "3", "Web"),
+    ("F1A122025", "2", "Web"),
     ("F1A122001", "1", "Web"),
     ("F1C122014", "2", "WhatsApp"),
-    ("F1B122018", "3", "WhatsApp"),
-    ("F1A121011", "4", "Web"),
+    ("F1B122018", "1", "WhatsApp"),
+    ("F1A121011", "2", "Web"),
 ]
 
 

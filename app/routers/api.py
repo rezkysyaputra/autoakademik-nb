@@ -555,6 +555,19 @@ def catat_perbaikan(
                 "menerbitkan surat, atau ketik 'perbaikan' bila ada data keliru.", db=db)
             return {"pesan": "Layanan surat diperbarui", "wa_id": jid, "template": template_pilihan.kode}
 
+        if (
+            ml_service.prediksi_validasi_data(pesan) == "tidak_jelas"
+            or ml_service.prediksi_intent_utama(pesan) in ("sapaan", "pengajuan_surat")
+        ):
+            _kirim_teks_wa(
+                jid,
+                "Mohon konfirmasi data diri Anda di atas terlebih dahulu:\n"
+                "👉 Ketik *benar* jika data sudah sesuai untuk menerbitkan surat\n"
+                "👉 Ketik *perbaikan* (atau sebutkan data yang salah) jika ingin mengubah data",
+                db=db,
+            )
+            return {"pesan": "Menunggu konfirmasi validasi data", "wa_id": jid, "state": "Validasi Data Diri"}
+
     db.add(PermintaanPerbaikan(wa_id=jid, pesan_perbaikan=isi_catatan, status=PerbaikanStatus.pending))
 
     if not sesi:
